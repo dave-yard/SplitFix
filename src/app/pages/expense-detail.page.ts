@@ -9,7 +9,7 @@ import type {
   Group,
   GroupMember,
 } from '../../types/group';
-import { getGroupMembers, getMyGroups } from '../../services/groupService';
+import { getGroupMembers, getGroupSplitDefault, getMyGroups } from '../../services/groupService';
 import {
   createExpenseItem,
   completeReceiptManually,
@@ -17,6 +17,7 @@ import {
   getExpenseItemSplitRule,
   getExpenseItemTransferPairs,
   getExpenseItems,
+  getExpenseListSplitRules,
   retryReceiptProcessing,
   transferExpenseItemToList,
   uploadAndProcessReceipt,
@@ -31,9 +32,12 @@ import {
 import { parseSignedAmountToCents } from '../../lib/money';
 import { getActionErrorMessage } from '../../lib/errorMessage';
 import { buildItemNodes, filterItemNodes, sumTopLevelCents } from '../../lib/itemHierarchy';
+import { describeItemAssignment, orderChildrenByAssignment } from '../../lib/itemAssignment';
 import { AuthService } from '../auth/auth.service';
 import type { ExpenseSplitRule } from '../../lib/expenseSplit';
 import { ButtonComponent } from '../components/button/button';
+import { DateTimePickerComponent } from '../components/date-time-picker/date-time-picker';
+import { ExpenseItemDialogComponent, type ExpenseItemEditValues } from '../components/expense-item-dialog/expense-item-dialog';
 import { ExpenseTotalComponent } from '../components/expense-total/expense-total';
 import { SearchHighlightPipe } from '../components/search-highlight/search-highlight';
 
@@ -41,7 +45,7 @@ import { SearchHighlightPipe } from '../components/search-highlight/search-highl
   selector: 'app-expense-detail',
   imports: [
     CurrencyPipe, DatePipe, NgTemplateOutlet, FormsModule, RouterLink,
-    ButtonComponent, ExpenseTotalComponent, SearchHighlightPipe,
+    ButtonComponent, DateTimePickerComponent, ExpenseItemDialogComponent, ExpenseTotalComponent, SearchHighlightPipe,
   ],
   template: `
     <a class="back-link" [routerLink]="['/groups', groupId]">← Zurück zu den Listen</a>
@@ -129,6 +133,11 @@ import { SearchHighlightPipe } from '../components/search-highlight/search-highl
                 }
               </select>
             </div>
+            <div>
+              <label for="new-item-date">Datum und Uhrzeit</label>
+              <app-date-time-picker id="new-item-date" [value]="itemDate"
+                (valueChange)="itemDate = $event" />
+            </div>
           </div>
           <app-button variant="primary" type="submit"
             [disabled]="itemForm.invalid || busy()">Position speichern</app-button>
@@ -197,40 +206,6 @@ import { SearchHighlightPipe } from '../components/search-highlight/search-highl
           <ng-template #itemRow let-item>
               <article class="item-row">
                 <div class="grow">
-                  @if (editingItemId() === item.id) {
-                    <form class="edit-item-form" (ngSubmit)="saveEdit(item)" #editForm="ngForm">
-                      <label [for]="'edit-name-' + item.id">Bezeichnung</label>
-                      <input [id]="'edit-name-' + item.id" [name]="'edit-name-' + item.id"
-                        [(ngModel)]="editName" required maxlength="120" />
-                      <label [for]="'edit-amount-' + item.id">Betrag (€)</label>
-                      <input [id]="'edit-amount-' + item.id" [name]="'edit-amount-' + item.id"
-                        [(ngModel)]="editAmount" required inputmode="decimal" />
-                      <label [for]="'edit-payer-' + item.id">Bezahlt von</label>
-                      <select [id]="'edit-payer-' + item.id" [name]="'edit-payer-' + item.id"
-                        [(ngModel)]="editPayerId" [required]="!editIsReceipt">
-                        @if (editIsReceipt && !item.parentItemId) {
-                          <option value="">Aufgeteilt</option>
-                        }
-                        @for (member of members(); track member.id) {
-                          <option [value]="member.id">{{ member.displayName }}</option>
-                        }
-                      </select>
-                      <label [for]="'edit-comment-' + item.id">Kommentar</label>
-                      <input [id]="'edit-comment-' + item.id" [name]="'edit-comment-' + item.id"
-                        [(ngModel)]="editComment" maxlength="2000" />
-                      @if (!item.parentItemId) {
-                        <label [for]="'edit-kind-' + item.id">Art der Position</label>
-                        <select [id]="'edit-kind-' + item.id" [name]="'edit-kind-' + item.id"
-                          [(ngModel)]="editIsReceipt">
-                          <option [ngValue]="false" [disabled]="hasChildren(item)">Einzelposition</option>
-                          <option [ngValue]="true">Bon / Überposition</option>
-                        </select>
-                      }
-                      <app-button variant="primary" type="submit"
-                        [disabled]="editForm.invalid || busy()">Änderungen speichern</app-button>
-                      <app-button (click)="cancelEdit()">Abbrechen</app-button>
-                    </form>
-                  } @else {
                     <h3>@for (part of item.name | searchHighlight:searchText; track $index) {
                       @if (part.matched) { <mark>{{ part.text }}</mark> } @else { {{ part.text }} }
                     } @if (item.parentItemId) { <span class="muted">· Unterposition</span> }</h3>
@@ -256,29 +231,14 @@ import { SearchHighlightPipe } from '../components/search-highlight/search-highl
                         </form>
                       }
                     }
-                    @if (transferringItemId() === item.id) {
-                      <form class="transfer-form" (ngSubmit)="transferItem(item)" #transferForm="ngForm">
-                        <label [for]="'transfer-list-' + item.id">Zielliste</label>
-                        <select [id]="'transfer-list-' + item.id" name="targetList" [(ngModel)]="targetListId" required>
-                          <option value="">Liste auswählen</option>
-                          @for (target of transferTargets(); track target.id) {
-                            <option [value]="target.id">{{ target.name }}</option>
-                          }
-                        </select>
-                        <p class="muted">In dieser Liste wird eine Gegenposition angelegt; die Position wird in die Zielliste kopiert.</p>
-                        <div class="item-actions">
-                          <app-button variant="primary" type="submit" [disabled]="transferForm.invalid || busy()">Übertragen</app-button>
-                          <app-button [disabled]="busy()" (activated)="transferringItemId.set(null)">Abbrechen</app-button>
-                        </div>
-                      </form>
-                    }
-                  }
                 </div>
                 @if (!item.isReceipt || isReceiptComplete(item)) {
-                  <strong>{{ item.amountCents / 100 | currency:'EUR':'symbol':'1.2-2':'de-DE' }}</strong>
-                }
-                @if (list()!.status === 'open' && canCreate() && !isTransferLocked(item) && isReceiptCompleteOrSingle(item) && editingItemId() !== item.id && transferTargets().length) {
-                  <app-button [disabled]="busy()" (activated)="startTransfer(item)">Übertragen</app-button>
+                  <div class="item-amount">
+                    <strong>{{ item.amountCents / 100 | currency:'EUR':'symbol':'1.2-2':'de-DE' }}</strong>
+                    @if (assignmentLabel(item); as label) {
+                      <small class="item-assignment">{{ label }}</small>
+                    }
+                  </div>
                 }
                 @if (list()!.status === 'open' && canEdit() && !isTransferLocked(item) && editingItemId() !== item.id) {
                   <app-button variant="icon" [ariaLabel]="'Position bearbeiten: ' + item.name"
@@ -293,6 +253,16 @@ import { SearchHighlightPipe } from '../components/search-highlight/search-highl
         }
         <app-expense-total [totalCents]="totalCents()" />
       </section>
+      @if (editingItem(); as editedItem) {
+        <app-expense-item-dialog [item]="editedItem" [members]="members()"
+          [transferTargets]="transferTargets()" [hasChildren]="hasChildren(editedItem)"
+          [canTransfer]="canTransferItem(editedItem)" [canEditSplits]="canEditSplits()"
+          [splitRule]="editSplitRule" [groupDefaultSplitRule]="groupDefaultSplitRule()"
+          [busy]="busy()" [error]="error()" (splitRuleChange)="setEditSplitRule($event)"
+          (save)="saveEdit(editedItem, $event)"
+          (transfer)="transferItem(editedItem, $event)"
+          (closed)="cancelEdit()" />
+      }
       @if (payments().length) {
         <section class="card payment-section">
           <h2>Erstattungen</h2>
@@ -341,14 +311,29 @@ export class ExpenseDetailPage implements OnInit {
   readonly canCreate = signal(false);
   readonly canEdit = signal(false);
   readonly canEditSplits = signal(false);
+  readonly groupDefaultSplitRule = signal<ExpenseSplitRule>({ mode: 'equal' });
   readonly canDelete = signal(false);
   readonly totalCents = computed(() => sumTopLevelCents(buildItemNodes(this.items())));
+  readonly splitRules = signal<Record<string, ExpenseSplitRule>>({});
+  readonly currentMemberId = signal<string | null>(null);
   visibleNodes() {
-    return filterItemNodes(buildItemNodes(this.items()), this.searchText);
+    return filterItemNodes(buildItemNodes(this.items()), this.searchText).map((node) => ({
+      ...node,
+      children: orderChildrenByAssignment(node.children, this.splitRules()),
+    }));
+  }
+
+  assignmentLabel(item: ExpenseItem): string | null {
+    if (!item.parentItemId) return null;
+    return describeItemAssignment(
+      item,
+      this.splitRules()[item.id],
+      this.currentMemberId(),
+      (memberId) => this.payerName(memberId),
+    );
   }
   readonly editingItemId = signal<string | null>(null);
   readonly addingChildToId = signal<string | null>(null);
-  readonly transferringItemId = signal<string | null>(null);
   searchText = '';
   itemName = '';
   itemAmount = '';
@@ -357,13 +342,8 @@ export class ExpenseDetailPage implements OnInit {
   childName = '';
   childAmount = '';
   childPayerId = '';
-  targetListId = '';
-  editName = '';
-  editAmount = '';
-  editPayerId = '';
-  editComment = '';
-  editIsReceipt = false;
-  private editSplitRule: ExpenseSplitRule = { mode: 'equal' };
+  itemDate = new Date().toISOString();
+  editSplitRule: ExpenseSplitRule = { mode: 'equal' };
   receiptAmount = '';
 
   async ngOnInit(): Promise<void> {
@@ -387,15 +367,19 @@ export class ExpenseDetailPage implements OnInit {
       );
       if (!group || !list) return;
 
-      const [members, items, payments] = await Promise.all([
+      const [members, items, payments, groupDefaultSplitRule] = await Promise.all([
         getGroupMembers(group.id),
         getExpenseItems(list.id),
         getExpenseListPayments(list.id),
+        getGroupSplitDefault(group.id),
       ]);
       const transferPairs = await getExpenseItemTransferPairs(items.map((item) => item.id));
+      // Ohne Aufteilungen bleibt die Liste nutzbar; es entfallen nur Zuordnung und Sortierung.
+      this.splitRules.set(await getExpenseListSplitRules(list.id).catch(() => ({})));
       this.members.set(members);
       this.items.set(items);
       this.payments.set(payments);
+      this.groupDefaultSplitRule.set(groupDefaultSplitRule);
       this.transferLockedIds.set(new Set(transferPairs.flatMap((pair) => [
         pair.sourceItemId, pair.offsetItemId, pair.targetItemId,
       ])));
@@ -419,6 +403,7 @@ export class ExpenseDetailPage implements OnInit {
         canChange &&
           (group.currentUserIsAdmin || currentMember?.canDeleteItems === true),
       );
+      this.currentMemberId.set(currentMember?.id ?? null);
       if (!this.payerId) this.payerId = currentMember?.id ?? members[0]?.id ?? '';
     } catch (error) {
       this.error.set(getActionErrorMessage(error));
@@ -445,10 +430,12 @@ export class ExpenseDetailPage implements OnInit {
         amountCents: cents,
         paidByMemberId: this.payerId,
         isReceipt: this.itemIsReceipt,
+        item_date: this.itemDate,
       });
       this.itemName = '';
       this.itemAmount = '';
       this.itemIsReceipt = false;
+      this.itemDate = new Date().toISOString();
       this.showItemForm.set(false);
       await this.load();
     } catch (error) {
@@ -526,14 +513,18 @@ export class ExpenseDetailPage implements OnInit {
     }
   }
 
-  startTransfer(item: ExpenseItem): void {
-    this.message.set('');
-    this.targetListId = '';
-    this.transferringItemId.set(item.id);
+  editingItem(): ExpenseItem | null {
+    return this.items().find((item) => item.id === this.editingItemId()) ?? null;
   }
 
-  async transferItem(item: ExpenseItem): Promise<void> {
-    if (!this.transferTargets().some((target) => target.id === this.targetListId)) {
+  canTransferItem(item: ExpenseItem): boolean {
+    return this.list()?.status === 'open' && this.canCreate() &&
+      !item.isPayerAllocation && !this.isTransferLocked(item) &&
+      this.isReceiptCompleteOrSingle(item) && this.transferTargets().length > 0;
+  }
+
+  async transferItem(item: ExpenseItem, targetListId: string): Promise<void> {
+    if (!this.transferTargets().some((target) => target.id === targetListId)) {
       this.error.set('Bitte eine offene Zielliste auswählen.');
       return;
     }
@@ -541,8 +532,8 @@ export class ExpenseDetailPage implements OnInit {
     this.busy.set(true);
     this.error.set('');
     try {
-      await transferExpenseItemToList(item.id, { targetListId: this.targetListId });
-      this.transferringItemId.set(null);
+      await transferExpenseItemToList(item.id, { targetListId });
+      this.editingItemId.set(null);
       await this.load();
       if (!this.error()) this.message.set('Die Position wurde übertragen.');
     } catch (error) {
@@ -563,17 +554,8 @@ export class ExpenseDetailPage implements OnInit {
     async startEdit(item: ExpenseItem): Promise<void> {
       this.error.set('');
       try {
-        this.editSplitRule = this.canEditSplits()
-          ? await getExpenseItemSplitRule(item.id)
-          : { mode: 'equal' };
+        this.editSplitRule = await getExpenseItemSplitRule(item.id);
         this.editingItemId.set(item.id);
-        this.editName = item.name;
-        this.editAmount = (item.amountCents / 100).toLocaleString('de-DE', {
-          minimumFractionDigits: 2,
-        });
-        this.editPayerId = item.paidByMemberId ?? '';
-        this.editComment = item.comment ?? '';
-        this.editIsReceipt = item.isReceipt;
       } catch (error) {
         this.error.set(getActionErrorMessage(error));
       }
@@ -583,8 +565,12 @@ export class ExpenseDetailPage implements OnInit {
       this.editingItemId.set(null);
     }
 
-    async saveEdit(item: ExpenseItem): Promise<void> {
-      const cents = parseSignedAmountToCents(this.editAmount);
+    setEditSplitRule(rule: ExpenseSplitRule): void {
+      this.editSplitRule = rule;
+    }
+
+    async saveEdit(item: ExpenseItem, values: ExpenseItemEditValues): Promise<void> {
+      const cents = parseSignedAmountToCents(values.amount);
       if (cents === null || cents === 0) {
         this.error.set('Bitte einen gültigen Betrag ungleich 0 eingeben.');
         return;
@@ -593,14 +579,14 @@ export class ExpenseDetailPage implements OnInit {
       this.error.set('');
       try {
         await updateExpenseItem(item.id, {
-          name: this.editName.trim(),
+          name: values.name,
           amountCents: cents,
-          paidByMemberId: this.editPayerId || null,
+          paidByMemberId: values.payerId || null,
           splitRule: this.canEditSplits() ? this.editSplitRule : null,
-          isReceipt: this.editIsReceipt,
+          isReceipt: values.isReceipt,
           parentItemId: item.parentItemId,
-          comment: this.editComment.trim() || null,
-          item_date: item.item_date,
+          comment: values.comment || null,
+          item_date: values.itemDate,
           syncChildrenPaidBy: false,
         });
         this.editingItemId.set(null);

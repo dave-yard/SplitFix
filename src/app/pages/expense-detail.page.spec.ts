@@ -28,6 +28,10 @@ describe('ExpenseDetailPage', () => {
   beforeEach(async () => {
     vi.restoreAllMocks();
     vi.spyOn(ExpenseDetailPage.prototype, 'ngOnInit').mockResolvedValue();
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value: vi.fn(function (this: HTMLDialogElement) { this.setAttribute('open', ''); }),
+    });
     registerLocaleData(localeDe);
     await TestBed.configureTestingModule({
       imports: [ExpenseDetailPage],
@@ -68,6 +72,30 @@ describe('ExpenseDetailPage', () => {
     expect(root.querySelector('app-expense-total')?.textContent).toContain('12,50');
   });
 
+  it('lists completely assigned sub-items first with the payer or own percentage under the price', () => {
+    page.items.set([
+      item({}),
+      item({ id: 'rest', name: 'Rest', amountCents: 100, isReceipt: false, parentItemId: 'receipt' }),
+      item({ id: 'split', name: 'Käse', amountCents: 200, isReceipt: false, parentItemId: 'receipt' }),
+      item({ id: 'full', name: 'Wein', amountCents: 300, isReceipt: false, parentItemId: 'receipt' }),
+    ]);
+    page.members.set([{ id: 'member-2', displayName: 'Anna' } as never]);
+    page.currentMemberId.set('member-1');
+    page.splitRules.set({
+      full: { mode: 'complete', memberId: 'member-2' },
+      split: { mode: 'percentage', shares: [{ memberId: 'member-1', basisPoints: 5500 }, { memberId: 'member-2', basisPoints: 4500 }] },
+    });
+    fixture.detectChanges();
+
+    const rows = Array.from(fixture.nativeElement.querySelectorAll('details.item-children .item-row')) as HTMLElement[];
+    expect(rows.map((row) => row.querySelector('h3')?.textContent)).toEqual([
+      expect.stringContaining('Wein'), expect.stringContaining('Rest'), expect.stringContaining('Käse'),
+    ]);
+    expect(rows[0].querySelector('.item-assignment')?.textContent).toBe('Anna');
+    expect(rows[1].querySelector('.item-assignment')).toBeNull();
+    expect(rows[2].querySelector('.item-assignment')?.textContent).toBe('55%');
+  });
+
   it('only shows delete controls when enabled and permitted', () => {
     const root: HTMLElement = fixture.nativeElement;
     const toggle = root.querySelector<HTMLButtonElement>('button[aria-label="Löschmodus umschalten"]')!;
@@ -99,5 +127,18 @@ describe('ExpenseDetailPage', () => {
     expect(root.querySelector('button[aria-label="Position bearbeiten: Brot"]')).toBeNull();
     expect(root.querySelector('button[aria-label="Position löschen: Brot"]')).toBeNull();
     expect(root.textContent).toContain('Übertrag · geschützt');
+  });
+
+  it('opens editing in a modal and keeps transfer inside that modal', async () => {
+    page.canCreate.set(true);
+    page.transferTargets.set([{ ...list, id: 'list-2' }]);
+    page.editSplitRule = { mode: 'equal' };
+    page.editingItemId.set('single');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('app-expense-item-dialog dialog')).not.toBeNull();
+    expect(root.querySelector('button[aria-label="Position bearbeiten: Brot"]')).toBeNull();
+    expect(root.querySelector('button[aria-label="Position bearbeiten: Supermarkt"]')).not.toBeNull();
+    expect(root.textContent).toContain('In andere Liste übertragen');
   });
 });

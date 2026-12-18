@@ -1,0 +1,142 @@
+<dialog #dialog class="expense-dialog" aria-labelledby="expense-dialog-title"
+  (cancel)="onCancel($event)" (click)="onBackdropClick($event)">
+  <div class="expense-dialog__header">
+    <h2 id="expense-dialog-title">
+      {{ showTransfer ? 'In andere Liste übertragen' : 'Position bearbeiten' }}
+    </h2>
+    <button class="expense-dialog__close" type="button" aria-label="Dialog schließen"
+      [disabled]="busy" (click)="close()">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </div>
+
+  @if (!showTransfer) {
+    <form class="expense-dialog__form" (ngSubmit)="submitEdit()" #editForm="ngForm">
+      <div class="expense-dialog__body">
+        @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+        <label for="dialog-item-name">Bezeichnung</label>
+        <input id="dialog-item-name" name="name" [(ngModel)]="name" required maxlength="120" />
+
+        <label for="dialog-item-comment">Kommentar</label>
+        <textarea id="dialog-item-comment" name="comment" [(ngModel)]="comment"
+          maxlength="2000" rows="3"></textarea>
+
+        <div class="expense-dialog__row">
+          <div>
+            <label for="dialog-item-amount">Betrag (€)</label>
+            <input id="dialog-item-amount" name="amount" [(ngModel)]="amount"
+              required inputmode="decimal" />
+          </div>
+          @if (!item.parentItemId) {
+            <div>
+              <label [for]="item.id + '-dialog-date'">Datum und Uhrzeit</label>
+              <app-date-time-picker [id]="item.id + '-dialog-date'"
+                [value]="itemDate" (valueChange)="itemDate = $event" />
+            </div>
+          }
+        </div>
+
+        <div class="expense-dialog__row">
+          @if (!item.parentItemId) {
+            <div>
+              <label for="dialog-item-kind">Art der Position</label>
+              <select id="dialog-item-kind" name="kind" [(ngModel)]="isReceipt">
+                <option [ngValue]="false" [disabled]="hasChildren">Einzelposition</option>
+                <option [ngValue]="true">Bon / Überposition</option>
+              </select>
+              @if (hasChildren) {
+                <p class="muted">Ein Bon mit Unterpositionen kann nicht zur Einzelposition werden.</p>
+              }
+            </div>
+          }
+          <div>
+            <label for="dialog-item-payer">Bezahlt von</label>
+            <select id="dialog-item-payer" name="payer" [(ngModel)]="payerId"
+              [required]="!isReceipt">
+              @if (isReceipt && !item.parentItemId) { <option value="">Aufgeteilt</option> }
+              @for (member of members; track member.id) {
+                @if (member.membershipStatus !== 'removed') {
+                  <option [value]="member.id">{{ member.displayName }}</option>
+                }
+              }
+            </select>
+          </div>
+        </div>
+
+        <section class="expense-dialog__distribution" aria-labelledby="dialog-distribution-title">
+          <div>
+            <h3 id="dialog-distribution-title">Verteilung</h3>
+            <p class="muted" aria-live="polite">
+              {{ isGroupDistribution ? 'Gruppenverteilung' : 'Individuelle Verteilung' }}
+              · Gruppenstandard: {{ groupDefaultLabel }}
+            </p>
+          </div>
+          @if (canEditSplits && (splitRule.mode === 'equal' || splitRule.mode === 'complete')) {
+            <label class="sr-only" for="dialog-split-mode">Aufteilungsmodus</label>
+            <select id="dialog-split-mode" name="splitMode" [ngModel]="splitRule.mode"
+              (ngModelChange)="changeSplitMode($event)">
+              <option value="equal">Gleichmäßig auf alle Gruppenmitglieder</option>
+              <option value="complete">Gesamtbetrag einer Person zuordnen</option>
+            </select>
+            <fieldset>
+              <legend>Übernimmt den gesamten Betrag</legend>
+              @for (member of members; track member.id) {
+                @if (member.membershipStatus !== 'removed') {
+                  <label class="expense-dialog__member-option">
+                    <input type="radio" name="completeMember" [value]="member.id"
+                      [checked]="splitRule.mode === 'complete' && completeMemberId === member.id"
+                      (change)="setCompleteMember(member.id)" />
+                    <span>{{ member.displayName }}</span>
+                  </label>
+                }
+              }
+            </fieldset>
+          } @else if (canEditSplits && splitRule.mode !== 'equal' && splitRule.mode !== 'complete') {
+            <p class="muted">Diese individuelle Aufteilung kann hier nicht angepasst werden.</p>
+          }
+        </section>
+      </div>
+
+      <footer class="expense-dialog__footer">
+        @if (canTransfer) {
+          <app-button variant="secondary" [disabled]="busy"
+            (activated)="showTransfer = true; targetListId = ''">
+            In andere Liste übertragen
+          </app-button>
+        } @else { <span></span> }
+        <div class="item-actions">
+          <app-button [disabled]="busy" (activated)="close()">Abbrechen</app-button>
+          <app-button variant="primary" type="submit"
+            [disabled]="editForm.invalid || busy">Speichern</app-button>
+        </div>
+      </footer>
+    </form>
+  } @else {
+    <form class="expense-dialog__form" (ngSubmit)="submitTransfer()" #transferForm="ngForm">
+      <div class="expense-dialog__body">
+        @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+        <p>„{{ item.name }}“ wird in der Quellliste ausgeglichen und als Gegenposition in der Zielliste angelegt.</p>
+        <label for="dialog-target-list">Offene Zielliste</label>
+        <select id="dialog-target-list" name="targetList" [(ngModel)]="targetListId" required>
+          <option value="">Zielliste auswählen</option>
+          @for (target of transferTargets; track target.id) {
+            <option [value]="target.id">{{ target.name }}</option>
+          }
+        </select>
+        @if (transferTargets.length === 0) {
+          <p class="muted">Es gibt keine andere offene Liste in dieser Gruppe.</p>
+        }
+      </div>
+      <footer class="expense-dialog__footer">
+        <app-button [disabled]="busy" (activated)="showTransfer = false">Zurück zur Bearbeitung</app-button>
+        <div class="item-actions">
+          <app-button [disabled]="busy" (activated)="close()">Abbrechen</app-button>
+          <app-button variant="primary" type="submit"
+            [disabled]="transferForm.invalid || busy || !transferTargets.length">Übertragen</app-button>
+        </div>
+      </footer>
+    </form>
+  }
+</dialog>

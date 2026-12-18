@@ -1,0 +1,96 @@
+<button class="date-time-trigger" type="button" [id]="id" aria-haspopup="dialog"
+  [attr.aria-label]="'Datum und Uhrzeit auswählen: ' + displayValue" (click)="open()">
+  <span>{{ displayValue }}</span>
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M7 3v3m10-3v3M4 9h16M5 5h14v16H5z" />
+  </svg>
+</button>
+
+<dialog #pickerDialog class="date-time-picker" [attr.aria-labelledby]="id + '-picker-title'">
+  <div class="date-time-picker__header">
+    <h2 [id]="id + '-picker-title'">Datum und Uhrzeit</h2>
+    <button type="button" class="date-time-picker__mode"
+      [attr.aria-label]="keyboardMode ? 'Ziffernblatt anzeigen' : 'Uhrzeit per Tastatur eingeben'"
+      (click)="toggleKeyboardMode()">
+      @if (keyboardMode) {
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9h1m3 0h1m3 0h1m3 0h1M7 13h1m3 0h1m3 0h1m3 0h1" />
+        </svg>
+      }
+    </button>
+  </div>
+
+  <section class="date-time-picker__calendar" aria-label="Kalender">
+    <div class="date-time-picker__month">
+      <button type="button" aria-label="Vorheriger Monat" (click)="shiftMonth(-1)">‹</button>
+      <h3>{{ monthFormatter.format(visibleMonth) }}</h3>
+      <button type="button" aria-label="Nächster Monat" (click)="shiftMonth(1)">›</button>
+    </div>
+    <div class="date-time-picker__grid" aria-label="Wochentage">
+      @for (weekday of weekdays; track weekday) { <span>{{ weekday }}</span> }
+    </div>
+    <div class="date-time-picker__grid date-time-picker__days" aria-label="Kalendertage">
+      @for (day of calendarDays; track $index) {
+        @if (day === null) {
+          <span aria-hidden="true"></span>
+        } @else {
+          <button type="button" [attr.aria-label]="dayLabel(day)"
+            [attr.aria-pressed]="day === draft.getDate() &&
+              visibleMonth.getMonth() === draft.getMonth() &&
+              visibleMonth.getFullYear() === draft.getFullYear()"
+            [class.selected]="day === draft.getDate() &&
+              visibleMonth.getMonth() === draft.getMonth() &&
+              visibleMonth.getFullYear() === draft.getFullYear()"
+            (click)="selectDay(day)">{{ day }}</button>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="date-time-picker__clock" aria-label="Uhrzeit">
+    <div class="date-time-picker__time">
+      <button type="button" [attr.aria-label]="'Stunde ' + draft.getHours()"
+        [attr.aria-pressed]="clockMode === 'hour'" [class.selected]="clockMode === 'hour'"
+        (click)="clockMode = 'hour'">{{ draft.getHours().toString().padStart(2, '0') }}</button>
+      <span>:</span>
+      <button type="button" [attr.aria-label]="'Minute ' + draft.getMinutes()"
+        [attr.aria-pressed]="clockMode === 'minute'" [class.selected]="clockMode === 'minute'"
+        (click)="clockMode = 'minute'">{{ draft.getMinutes().toString().padStart(2, '0') }}</button>
+    </div>
+    @if (keyboardMode) {
+      <div class="date-time-picker__manual">
+        <label class="sr-only" [for]="id + '-picker-hour'">Stunde</label>
+        <input [id]="id + '-picker-hour'" name="hour" type="number" min="0" max="23"
+          [(ngModel)]="hourText" inputmode="numeric" />
+        <span aria-hidden="true">:</span>
+        <label class="sr-only" [for]="id + '-picker-minute'">Minute</label>
+        <input [id]="id + '-picker-minute'" name="minute" type="number" min="0" max="59"
+          [(ngModel)]="minuteText" inputmode="numeric" />
+      </div>
+    } @else {
+      <div class="date-time-picker__dial" [attr.aria-label]="clockMode === 'hour' ? 'Stunden auswählen' : 'Minuten auswählen'">
+        @for (value of clockValues; track value) {
+          <button type="button" [style.left]="clockPosition(value)['left']"
+            [style.top]="clockPosition(value)['top']"
+            [attr.aria-label]="clockMode === 'hour' ? value + ' Uhr' : value + ' Minuten'"
+            [attr.aria-pressed]="selectedClockValue === value"
+            [class.selected]="selectedClockValue === value"
+            (click)="selectClockValue(value)">{{ clockMode === 'hour' ? value : value.toString().padStart(2, '0') }}</button>
+        }
+        <span class="date-time-picker__hand" aria-hidden="true"
+          [style.transform]="'translateX(-50%) rotate(' + clockHandDegrees + 'deg)'"></span>
+        <span class="date-time-picker__hub" aria-hidden="true"></span>
+      </div>
+    }
+  </section>
+
+  @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+  <footer class="date-time-picker__footer">
+    <button type="button" (click)="cancel()">Abbrechen</button>
+    <button type="button" class="primary" (click)="confirm()">Übernehmen</button>
+  </footer>
+</dialog>

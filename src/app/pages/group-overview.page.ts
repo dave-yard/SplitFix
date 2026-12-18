@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { Group, GroupInvitation } from '../../types/group';
@@ -15,7 +16,7 @@ import { ButtonComponent } from '../components/button/button';
 
 @Component({
   selector: 'app-group-overview',
-  imports: [FormsModule, EmptyStateComponent, GroupCardComponent, ButtonComponent],
+  imports: [FormsModule, EmptyStateComponent, GroupCardComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList],
   template: `
     <section class="page-heading">
       <div>
@@ -26,7 +27,7 @@ import { ButtonComponent } from '../components/button/button';
         <label class="sr-only" for="group-name">Gruppenname</label>
         <input id="group-name" name="groupName" [(ngModel)]="groupName"
           required maxlength="80" placeholder="Neue Gruppe" />
-        <app-button variant="primary" type="submit" [disabled]="groupForm.invalid || busy()">
+        <app-button variant="primary" type="submit" [disabled]="groupForm.invalid || busy() || sorting()">
           {{ busy() ? 'Wird erstellt ...' : 'Gruppe erstellen' }}
         </app-button>
       </form>
@@ -40,7 +41,7 @@ import { ButtonComponent } from '../components/button/button';
         } @else if (invitation()) {
           <p>{{ invitation()!.displayName }} lädt dich in die Gruppe
             <strong>{{ invitation()!.groupName }}</strong> ein.</p>
-          <app-button variant="primary" [disabled]="busy()"
+          <app-button variant="primary" [disabled]="busy() || sorting()"
             (click)="acceptInvitation()">Einladung annehmen</app-button>
           <app-button variant="text" (click)="dismissInvitation()">Abbrechen</app-button>
         }
@@ -55,12 +56,30 @@ import { ButtonComponent } from '../components/button/button';
         heading="Noch keine Gruppe"
         description="Erstelle eine Gruppe für deine WG, Reise oder gemeinsamen Ausgaben." />
     } @else {
-      <div class="card-grid">
-        @for (group of groups(); track group.id) {
-          <app-group-card
-            [group]="group"
-            (open)="openGroup($event)"
-            (manage)="manageGroup($event)" />
+      <p id="group-sort-help" class="sr-only">Zum Sortieren ziehen oder die Pfeiltasten nach oben und unten verwenden.</p>
+      <p class="sr-only" role="status" aria-live="polite">{{ sortStatus() }}</p>
+      <div class="card-grid" cdkDropList cdkDropListOrientation="mixed"
+        (cdkDropListDropped)="dropGroup($event)">
+        @for (group of groups(); track group.id; let index = $index) {
+          <div class="sortable-group" cdkDrag [cdkDragDisabled]="sorting() || busy() || groups().length < 2">
+            <app-group-card
+              [group]="group"
+              (open)="openGroup($event)"
+              (manage)="manageGroup($event)" />
+            @if (groups().length > 1) {
+              <button type="button" class="group-card__grip" cdkDragHandle
+                [attr.aria-label]="'Gruppe sortieren: ' + group.name"
+                aria-describedby="group-sort-help" [attr.aria-disabled]="sorting() || busy()"
+                (keydown.arrowup)="moveGroupByKeyboard($event, index, -1)"
+                (keydown.arrowdown)="moveGroupByKeyboard($event, index, 1)">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+                  <circle cx="5" cy="4" r="1.25" /><circle cx="11" cy="4" r="1.25" />
+                  <circle cx="5" cy="8" r="1.25" /><circle cx="11" cy="8" r="1.25" />
+                  <circle cx="5" cy="12" r="1.25" /><circle cx="11" cy="12" r="1.25" />
+                </svg>
+              </button>
+            }
+          </div>
         }
       </div>
     }
@@ -72,6 +91,8 @@ export class GroupOverviewPage implements OnInit {
   readonly groups = signal<Group[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
+  readonly sorting = signal(false);
+  readonly sortStatus = signal('');
   readonly error = signal('');
   readonly invitationToken = signal<string | null>(null);
   readonly invitation = signal<GroupInvitation | null>(null);
@@ -161,19 +182,35 @@ export class GroupOverviewPage implements OnInit {
     void this.router.navigate(['/groups', group.id, 'admin']);
   }
 
-  async moveGroup(index: number, offset: number): Promise<void> {
-    const reordered = [...this.groups()];
-    const target = index + offset;
-    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
-    this.busy.set(true);
+  dropGroup(event: CdkDragDrop<Group[]>): void {
+    if (event.isPointerOverContainer) {
+      void this.reorderGroups(event.previousIndex, event.currentIndex);
+    }
+  }
+
+  moveGroupByKeyboard(event: Event, index: number, offset: number): void {
+    event.preventDefault();
+    void this.reorderGroups(index, index + offset);
+  }
+
+  async reorderGroups(from: number, to: number): Promise<void> {
+    const previous = this.groups();
+    if (this.busy() || this.sorting() || from === to ||
+        from < 0 || to < 0 || from >= previous.length || to >= previous.length) return;
+    const reordered = [...previous];
+    moveItemInArray(reordered, from, to);
+    this.sorting.set(true);
     this.error.set('');
+    this.sortStatus.set('');
+    this.groups.set(reordered);
     try {
       await saveMyGroupOrder(reordered.map((group) => group.id));
-      this.groups.set(reordered);
+      this.sortStatus.set(`${reordered[to].name} ist jetzt an Position ${to + 1} von ${reordered.length}.`);
     } catch (error) {
+      this.groups.set(previous);
       this.error.set(error instanceof Error ? error.message : 'Die Reihenfolge konnte nicht gespeichert werden.');
     } finally {
-      this.busy.set(false);
+      this.sorting.set(false);
     }
   }
 }

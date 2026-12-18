@@ -12,16 +12,6 @@
         </span>
       </span>
     </app-button>
-    <span class="group-card__grip" aria-hidden="true">
-      <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
-        <circle cx="5" cy="4" r="1.25" />
-        <circle cx="11" cy="4" r="1.25" />
-        <circle cx="5" cy="8" r="1.25" />
-        <circle cx="11" cy="8" r="1.25" />
-        <circle cx="5" cy="12" r="1.25" />
-        <circle cx="11" cy="12" r="1.25" />
-      </svg>
-    </span>
   </div>
   @if (group.currentUserIsAdmin && !group.archivedAt) {
     <app-button cssClass="group-card__admin" (activated)="manage.emit(group)">
