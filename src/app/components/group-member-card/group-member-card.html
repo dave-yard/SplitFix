@@ -1,0 +1,51 @@
+<article class="member-card">
+  <div class="member-heading">
+    <div>
+      <h3>
+        {{ member.displayName }}
+        @if (member.role === 'admin') { <span class="badge">Admin</span> }
+      </h3>
+      <p class="muted">
+        {{ member.email || 'E-Mail nicht hinterlegt' }} ·
+        {{ member.membershipStatus === 'pending' ? 'Registrierung ausstehend' : 'Registriert' }}
+      </p>
+    </div>
+    <app-button [disabled]="busy"
+      (click)="toggleAdmin.emit(member)">
+      {{ member.role === 'admin' ? 'Admin entfernen' : 'Zum Admin machen' }}
+    </app-button>
+  </div>
+  @if (member.role !== 'admin') {
+    <div class="permission-grid">
+      <label>
+        <input type="checkbox" [(ngModel)]="member.canCreateItems"
+          [name]="'create-' + member.id" />
+        Positionen anlegen
+      </label>
+      <label>
+        <input type="checkbox" [(ngModel)]="member.canEditItems"
+          [name]="'edit-' + member.id" />
+        Positionen bearbeiten
+      </label>
+      <label>
+        <input type="checkbox" [(ngModel)]="member.canDeleteItems"
+          [name]="'delete-' + member.id" />
+        Positionen löschen
+      </label>
+      <label>
+        <input type="checkbox" [(ngModel)]="member.canEditSplits"
+          [name]="'split-' + member.id" />
+        Aufteilungen ändern
+      </label>
+      <label>
+        <input type="checkbox" [(ngModel)]="member.canCloseLists"
+          [name]="'close-' + member.id" />
+        Kassenabschluss
+      </label>
+    </div>
+    <app-button [disabled]="busy"
+      (click)="savePermissions.emit(member)">Berechtigungen speichern</app-button>
+  }
+  <app-button variant="text" cssClass="remove-member" [disabled]="busy"
+    (click)="remove.emit(member)">Mitglied entfernen</app-button>
+</article>

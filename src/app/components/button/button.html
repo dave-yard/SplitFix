@@ -1,0 +1,10 @@
+<button
+  [class]="classes"
+  [type]="type"
+  [disabled]="disabled"
+  [attr.aria-label]="ariaLabel"
+  [attr.aria-expanded]="ariaExpanded"
+  [attr.aria-pressed]="ariaPressed"
+  (click)="activated.emit($event)">
+  <ng-content />
+</button>

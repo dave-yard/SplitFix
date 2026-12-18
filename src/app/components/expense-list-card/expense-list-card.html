@@ -1,0 +1,92 @@
+<article class="card list-card">
+  <app-button variant="list" (click)="open.emit(list)">
+    <span>{{ list.name }}</span>
+    <span class="open-label">Öffnen</span>
+  </app-button>
+  <div class="list-meta">
+    <span>Erstellt {{ list.createdAt | date:'mediumDate':'':'de-DE' }}</span>
+    @if (list.listType === 'recurring' && list.interval) {
+      <span class="badge">
+        {{ intervalLabel(list.interval) }}
+        @if (list.dayOfMonth) { · Stichtag {{ list.dayOfMonth }}. }
+        @if (list.autoClose) { · Automatischer Abschluss }
+      </span>
+    }
+    <span class="badge" [class.neutral]="list.status !== 'open'">
+      {{ list.status === 'open' ? 'Offen' : list.status === 'completed' ? 'Abgeschlossen' : 'Bezahlt' }}
+    </span>
+    @if (list.completedAt) {
+      <span>Abgeschlossen {{ list.completedAt | date:'mediumDate':'':'de-DE' }}</span>
+    }
+    @if (list.paidAt) {
+      <span>Bezahlt {{ list.paidAt | date:'mediumDate':'':'de-DE' }}</span>
+    }
+  </div>
+  @if (list.listType === 'recurring' && list.interval) {
+    <p class="recurring-note">
+      Nächste Periode: {{ nextPeriodDate | date:'mediumDate':'':'de-DE' }}.
+      @if (list.autoClose) {
+        Salden werden dabei automatisch abgerechnet; Erstattungen bleiben offen.
+      } @else {
+        Der Kassenabschluss erfolgt manuell.
+      }
+    </p>
+  }
+  <div class="list-actions">
+    @if (canClose && list.status === 'open') {
+      <app-button [disabled]="busy"
+        (click)="complete.emit(list)">Abschließen</app-button>
+    }
+    @if (canAdmin && list.status === 'completed') {
+      <app-button [disabled]="busy"
+        (click)="markPaid.emit(list)">Als bezahlt markieren</app-button>
+    }
+    @if (canAdmin && list.status === 'open') {
+      <app-button [disabled]="busy"
+        (click)="beginConversion()">
+        {{ conversionOpen ? 'Abbrechen' : 'Listentyp ändern' }}
+      </app-button>
+    }
+  </div>
+  @if (conversionOpen) {
+    <form class="conversion-form" (ngSubmit)="saveConversion()" #conversionForm="ngForm">
+      <h3>Listentyp für „{{ list.name }}“ ändern</h3>
+      <div class="conversion-fields">
+        <div>
+          <label [for]="'conversion-type-' + list.id">Neuer Listentyp</label>
+          <select [id]="'conversion-type-' + list.id" name="conversionType"
+            [(ngModel)]="conversionType">
+            <option value="one_off">Einmalige Liste</option>
+            <option value="recurring">Wiederkehrende Liste</option>
+          </select>
+        </div>
+        @if (conversionType === 'recurring') {
+          <div>
+            <label [for]="'conversion-interval-' + list.id">Intervall</label>
+            <select [id]="'conversion-interval-' + list.id" name="conversionInterval"
+              [(ngModel)]="conversionInterval">
+              <option value="monthly">Monatlich</option>
+              <option value="quarterly">Quartalsweise</option>
+              <option value="yearly">Jährlich</option>
+            </select>
+          </div>
+          <div>
+            <label [for]="'conversion-day-' + list.id">Stichtag (1–31)</label>
+            <input [id]="'conversion-day-' + list.id" name="conversionDay"
+              type="number" min="1" max="31" [(ngModel)]="conversionDay" required />
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" name="conversionAutoClose" [(ngModel)]="conversionAutoClose" />
+            Am Periodenende automatisch abrechnen
+          </label>
+        }
+      </div>
+      <div class="list-actions">
+        <app-button variant="primary" type="submit"
+          [disabled]="conversionForm.invalid || busy">Änderung speichern</app-button>
+        <app-button [disabled]="busy"
+          (click)="toggleConversion.emit(list)">Abbrechen</app-button>
+      </div>
+    </form>
+  }
+</article>

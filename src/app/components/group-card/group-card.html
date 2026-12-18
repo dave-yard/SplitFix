@@ -1,0 +1,34 @@
+<article class="card group-card">
+  <div class="group-card__header">
+    <app-button variant="group-open" [ariaLabel]="'Gruppe öffnen: ' + group.name"
+      (activated)="open.emit(group)">
+      <span class="group-avatar" aria-hidden="true">{{ group.name.charAt(0).toUpperCase() || 'G' }}</span>
+      <span class="grow">
+        <span class="group-card__title">{{ group.name }} <span aria-hidden="true">›</span></span>
+        <span class="group-card__meta">
+          <span>{{ group.memberCount }} {{ group.memberCount === 1 ? 'Mitglied' : 'Mitglieder' }}</span>
+          @if (group.currentUserIsAdmin) { <span class="badge">Admin</span> }
+          @if (group.archivedAt) { <span class="badge neutral">Archiviert · nur lesbar</span> }
+        </span>
+      </span>
+    </app-button>
+    <span class="group-card__grip" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+        <circle cx="5" cy="4" r="1.25" />
+        <circle cx="11" cy="4" r="1.25" />
+        <circle cx="5" cy="8" r="1.25" />
+        <circle cx="11" cy="8" r="1.25" />
+        <circle cx="5" cy="12" r="1.25" />
+        <circle cx="11" cy="12" r="1.25" />
+      </svg>
+    </span>
+  </div>
+  @if (group.currentUserIsAdmin && !group.archivedAt) {
+    <app-button cssClass="group-card__admin" (activated)="manage.emit(group)">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+        <path d="M4 7h6m4 0h6M4 17h10m4 0h2M10 4v6m4 4v6" />
+      </svg>
+      <span>Admin-Einstellungen</span>
+    </app-button>
+  }
+</article>

@@ -1,0 +1,127 @@
+{
+  "title": "Choose SplitFix's visual direction",
+  "question": "The product will keep the SplitFix name and use an independent interpretation of the DVAG reference. Which visual system should carry across the app?",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Familien-Finanzfolio",
+      "kicker": "THE ROLL",
+      "lineage": "A clear household plan, presented with the confidence of personal finance coaching",
+      "thesis": "A warm finance folio makes shared household costs feel clear, considered, and easy to act on.",
+      "palette": ["#F5F2E8", "#25342E", "#A88B3D", "#E6DFCD"],
+      "materials": ["warm ivory", "deep pine ink", "restrained brass accents"],
+      "viewport": "SplitFix wordmark and compact navigation sit above a composed household overview; a clear create-group action leads into a calm, ledger-aligned list of real groups and member counts.",
+      "risk": "Too much brass or formal ornament could make a family tool feel like a sales portal.",
+      "raised": [
+        {
+          "from": "challenger-grid",
+          "raise": "Keep one strict alignment grid for labels, group details, actions, and money."
+        },
+        {
+          "from": "challenger-flap",
+          "raise": "Make changing statuses easy to scan without animating or obscuring the data."
+        }
+      ],
+      "wireframe": {
+        "cols": 12,
+        "rows": 8,
+        "regions": [
+          { "label": "masthead and navigation", "x": 0, "y": 0, "w": 12, "h": 1, "accent": true },
+          { "label": "household overview heading", "x": 0, "y": 1, "w": 7, "h": 2 },
+          { "label": "create group action", "x": 8, "y": 1, "w": 4, "h": 2, "accent": true },
+          { "label": "group ledger rows", "x": 0, "y": 4, "w": 12, "h": 4 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/assigned.webp"
+    },
+    {
+      "id": "model-pick",
+      "label": "Das gemeinsame Haushaltsbuch",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "The familiar family account book, rebuilt for shared digital use",
+      "thesis": "A legible running ledger turns every group into a simple, shared record.",
+      "palette": ["#F7F4EC", "#292D2A", "#92752B", "#D8D2C4"],
+      "materials": ["uncoated-paper warmth", "fine ledger rules", "one gold marker for the active state"],
+      "viewport": "A compact household-book masthead opens into aligned group entries, with the create action immediately above the list and secondary actions kept at each row's edge.",
+      "risk": "Ledger conventions are familiar, but can feel plain if every row has identical weight.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 8,
+        "regions": [
+          { "label": "book title and navigation", "x": 0, "y": 0, "w": 12, "h": 1, "accent": true },
+          { "label": "page title", "x": 0, "y": 1, "w": 8, "h": 1 },
+          { "label": "new group form", "x": 0, "y": 2, "w": 12, "h": 1 },
+          { "label": "ledger columns and entries", "x": 0, "y": 4, "w": 12, "h": 4 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/model-pick.webp"
+    },
+    {
+      "id": "challenger-grid",
+      "label": "Das Familienraster",
+      "verdict": "competitive",
+      "lineage": "Wim Crouwel's disciplined modular grid, translated into household data",
+      "thesis": "A visible grid makes family expenses and responsibilities align at a glance.",
+      "palette": ["#F5F2E8", "#25342E", "#A88B3D", "#D8D2C4"],
+      "materials": ["modular rules", "square data cells", "quiet ivory surfaces"],
+      "viewport": "Groups and actions align to a fixed modular grid; on smaller screens, the same cells reflow into readable stacked rows.",
+      "case": "The grid improves scanability, but an overt construction-grid look identifies less with family life than the folio.",
+      "risk": "A literal visible grid could make the interface feel technical and rigid.",
+      "kept": "Consistent alignment keeps group names, member counts, and actions easy to compare.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 8,
+        "regions": [
+          { "label": "grid masthead", "x": 0, "y": 0, "w": 12, "h": 1, "accent": true },
+          { "label": "modular page heading", "x": 0, "y": 1, "w": 12, "h": 2 },
+          { "label": "group cells", "x": 0, "y": 4, "w": 12, "h": 4 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-grid.webp"
+    },
+    {
+      "id": "challenger-flap",
+      "label": "Der Haushaltsanzeiger",
+      "verdict": "declined",
+      "lineage": "The split-flap departure board, reduced to a household status index",
+      "thesis": "Large status labels make changing household costs visible without a search.",
+      "palette": ["#25342E", "#F5F2E8", "#A88B3D"],
+      "materials": ["deep matte ground", "ivory labels", "gold status markers"],
+      "viewport": "A board-like list gives each household group one row and a clearly separated status position.",
+      "case": "Status rows scan quickly, but departure-board theater does not match the slower, ongoing rhythm of family expenses.",
+      "risk": "The metaphor could turn ordinary expense management into retro spectacle.",
+      "kept": "State changes stay legible and never rely on animation alone.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 8,
+        "regions": [
+          { "label": "status masthead", "x": 0, "y": 0, "w": 12, "h": 1, "accent": true },
+          { "label": "household status board", "x": 0, "y": 2, "w": 12, "h": 6 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-flap.webp"
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": true },
+  "canon": true,
+  "canonCard": {
+    "label": "The category standard",
+    "thesis": "A conventional expense dashboard, executed with care.",
+    "palette": ["#FFFFFF", "#1F2937", "#2563EB"],
+    "materials": ["neutral surfaces", "standard cards", "blue primary action"],
+    "viewport": "A familiar top navigation, page heading, creation form, and group-card grid.",
+    "risk": "It is easy to understand, but does little to distinguish SplitFix.",
+    "wireframe": {
+      "cols": 12,
+      "rows": 8,
+      "regions": [
+        { "label": "top navigation", "x": 0, "y": 0, "w": 12, "h": 1, "accent": true },
+        { "label": "page heading and form", "x": 0, "y": 1, "w": 12, "h": 2 },
+        { "label": "group cards", "x": 0, "y": 4, "w": 12, "h": 4 }
+      ]
+    },
+    "comp": ".impeccable/mocks/decision/canon.webp"
+  },
+  "steer": true
+}

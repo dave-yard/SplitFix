@@ -1,0 +1,106 @@
+CREATE OR REPLACE FUNCTION public.set_receipt_storage_path(p_expense_item_id uuid, p_storage_path text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_item public.expense_items%rowtype;
+  v_group_id uuid;
+  v_list_status text;
+  v_expected_prefix text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required.';
+  end if;
+
+  select *
+    into v_item
+  from public.expense_items ei
+  where ei.id = p_expense_item_id
+  for update;
+
+  if not found then
+    raise exception 'Receipt item not found.';
+  end if;
+
+  if not v_item.is_receipt or v_item.parent_item_id is not null then
+    raise exception 'The item is not a receipt header.';
+  end if;
+
+  select el.group_id, el.status
+    into v_group_id, v_list_status
+  from public.expense_lists el
+  where el.id = v_item.list_id;
+
+  if not found then
+    raise exception 'Expense list not found.';
+  end if;
+
+  if not exists (
+    select 1
+    from public.group_members gm
+    where gm.group_id = v_group_id
+      and gm.user_id = auth.uid()
+      and gm.membership_status <> 'removed'
+      and (gm.role = 'admin' or gm.can_create_items)
+  ) then
+    raise exception 'You are not allowed to perform this action on items.';
+  end if;
+
+  if exists (
+    select 1
+    from public.groups g
+    where g.id = v_group_id
+      and g.archived_at is not null
+  ) then
+    raise exception 'Archived groups are read-only.';
+  end if;
+
+  if v_list_status <> 'open' then
+    raise exception 'Expense list status is not open: %', v_list_status;
+  end if;
+
+  if char_length(btrim(coalesce(v_item.name, ''))) not between 1 and 120 then
+    raise exception 'Item name must contain between 1 and 120 characters.';
+  end if;
+
+  if v_item.paid_by_member_id is null then
+    if v_item.parent_item_id is not null then
+      raise exception 'The payer must be a member of this group.';
+    end if;
+  elsif not exists (
+    select 1
+    from public.group_members gm
+    where gm.id = v_item.paid_by_member_id
+      and gm.group_id = v_group_id
+  ) then
+    raise exception 'The payer must be a member of this group.';
+  end if;
+
+  if p_storage_path is null or char_length(p_storage_path) > 1024 then
+    raise exception 'Invalid receipt storage path.';
+  end if;
+
+  v_expected_prefix := v_item.list_id::text || '/' || v_item.id::text || '__';
+  if left(p_storage_path, char_length(v_expected_prefix)) <> v_expected_prefix
+     or position('/' in substring(p_storage_path from char_length(v_expected_prefix) + 1)) > 0 then
+    raise exception 'Receipt storage path must be inside the list folder and start with the receipt item ID.';
+  end if;
+
+  if v_item.receipt_storage_path is not null
+     and v_item.receipt_storage_path <> p_storage_path then
+    raise exception 'A different file is already linked to this receipt.';
+  end if;
+
+  if v_item.processing_status not in ('pending_upload', 'uploaded') then
+    raise exception 'The receipt is not waiting for an upload.';
+  end if;
+
+  update public.expense_items
+  set receipt_storage_path = p_storage_path,
+      processing_status = 'uploaded',
+      updated_at = now()
+  where id = p_expense_item_id;
+end;
+$function$
