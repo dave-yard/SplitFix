@@ -1,60 +1,79 @@
-<a class="back-link" routerLink="/">Zur Gruppenübersicht</a>
+<a class="back-link mb-5 inline-block font-semibold text-[var(--accent)] no-underline" routerLink="/">Zur Gruppenübersicht</a>
 @if (loading()) {
   <p class="muted" role="status">Listen werden geladen ...</p>
 } @else if (group()) {
-  <section class="page-heading">
+  <section class="page-heading mb-6 flex items-end justify-between gap-4 max-[680px]:flex-col max-[680px]:items-stretch">
     <div>
       <h1>{{ group()!.name }}</h1>
-      <p class="muted page-subtitle">Ausgabenlisten</p>
+      <p class="muted page-subtitle mt-[.35rem]! mb-0!">Ausgabenlisten</p>
     </div>
     @if (group()!.currentUserIsAdmin && !group()!.archivedAt) {
-      <form class="create-list-form" (ngSubmit)="addList()" #listForm="ngForm">
-        <div class="inline-form">
-          <label class="sr-only" for="list-name">Listenname</label>
-          <input id="list-name" name="listName" [(ngModel)]="listName"
-            required maxlength="80" placeholder="Neue Liste" />
-          <app-button variant="primary" type="submit" [disabled]="listForm.invalid || busy()">
-            {{ busy() ? 'Wird erstellt ...' : 'Liste erstellen' }}
-          </app-button>
+      <app-button variant="primary" [disabled]="busy()" (activated)="openCreateDialog(createDialog)">
+        Liste erstellen
+      </app-button>
+      <dialog #createDialog class="expense-dialog" aria-labelledby="create-list-title"
+        (cancel)="cancelCreateDialog($event, createDialog)"
+        (click)="onCreateDialogClick($event, createDialog)">
+        <div class="expense-dialog__header">
+          <h2 id="create-list-title">Liste erstellen</h2>
+          <button type="button" class="expense-dialog__close" aria-label="Dialog schließen"
+            [disabled]="busy()" (click)="closeCreateDialog(createDialog)">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
         </div>
-        <label class="compact-label" for="list-type">Listentyp</label>
-        <select id="list-type" name="listType" [(ngModel)]="listType">
-          <option value="one_off">Einmalige Liste</option>
-          <option value="recurring">Wiederkehrende Liste</option>
-        </select>
-        @if (listType === 'recurring') {
-          <div class="recurring-options">
-            <label for="recurring-interval">Intervall</label>
-            <select id="recurring-interval" name="interval" [(ngModel)]="interval">
-              <option value="monthly">Monatlich</option>
-              <option value="quarterly">Quartalsweise</option>
-              <option value="yearly">Jährlich</option>
+        <form class="expense-dialog__form" (ngSubmit)="addList(createDialog)" #listForm="ngForm">
+          <div class="expense-dialog__body">
+            @if (createError()) { <p class="notice error" role="alert">{{ createError() }}</p> }
+            <label for="list-name">Listenname</label>
+            <input id="list-name" name="listName" [(ngModel)]="listName"
+              required maxlength="80" placeholder="Neue Liste" autofocus />
+            <label for="list-type">Listentyp</label>
+            <select id="list-type" name="listType" [(ngModel)]="listType">
+              <option value="one_off">Einmalige Liste</option>
+              <option value="recurring">Wiederkehrende Liste</option>
             </select>
-            <label for="recurring-day">Stichtag (1–31)</label>
-            <input id="recurring-day" name="dayOfMonth" type="number" min="1" max="31"
-              [(ngModel)]="dayOfMonth" required />
-            <p class="help-copy">
-              Gibt es den Tag im Zielmonat nicht, wird der Monatsletzte verwendet.
-            </p>
-            <label class="checkbox-label">
-              <input type="checkbox" name="autoClose" [(ngModel)]="autoClose" />
-              Am Periodenende automatisch abrechnen
-            </label>
-            <p class="help-copy">
-              Salden und Ausgleiche werden berechnet; Erstattungen bleiben offen.
-            </p>
+            @if (listType === 'recurring') {
+              <label for="recurring-interval">Intervall</label>
+              <select id="recurring-interval" name="interval" [(ngModel)]="interval">
+                <option value="monthly">Monatlich</option>
+                <option value="quarterly">Quartalsweise</option>
+                <option value="yearly">Jährlich</option>
+              </select>
+              <label for="recurring-day">Stichtag (1–31)</label>
+              <input id="recurring-day" name="dayOfMonth" type="number" min="1" max="31"
+                [(ngModel)]="dayOfMonth" required />
+              <p class="muted text-[.82rem]!">
+                Gibt es den Tag im Zielmonat nicht, wird der Monatsletzte verwendet.
+              </p>
+              <label class="flex! items-center gap-2">
+                <input class="w-4! min-w-4! accent-[var(--accent)]" type="checkbox"
+                  name="autoClose" [(ngModel)]="autoClose" />
+                Am Periodenende automatisch abrechnen
+              </label>
+              <p class="muted text-[.82rem]!">
+                Salden und Ausgleiche werden berechnet; Erstattungen bleiben offen.
+              </p>
+            }
           </div>
-        }
-      </form>
+          <footer class="expense-dialog__footer">
+            <app-button [disabled]="busy()" (activated)="closeCreateDialog(createDialog)">Abbrechen</app-button>
+            <app-button variant="primary" type="submit" [disabled]="listForm.invalid || !listName.trim() || busy()">
+              {{ busy() ? 'Wird erstellt ...' : 'Liste erstellen' }}
+            </app-button>
+          </footer>
+        </form>
+      </dialog>
     }
   </section>
   @if (group()!.archivedAt) {
     <p class="notice" role="status">Diese Gruppe ist archiviert und kann nur noch gelesen werden.</p>
   }
-  <div class="list-toolbar">
-    <h2>{{ includePaid() ? 'Bezahlte Listen' : 'Offene und abgeschlossene Listen' }}</h2>
-    <label class="filter-row">
-      <input type="checkbox" [checked]="includePaid()" (change)="changeFilter($event)" />
+  <div class="list-toolbar mb-4 flex items-center justify-between gap-4 border-b border-[var(--border)] py-[.7rem] max-[680px]:flex-col max-[680px]:items-start">
+    <h2 class="m-0! text-base!">{{ includePaid() ? 'Bezahlte Listen' : 'Offene und abgeschlossene Listen' }}</h2>
+    <label class="filter-row m-0! mb-4! flex! items-center gap-[.55rem]">
+      <input class="[min-width:auto]! accent-[var(--accent)]" type="checkbox" [checked]="includePaid()" (change)="changeFilter($event)" />
       Nur bezahlte anzeigen
     </label>
   </div>
@@ -65,7 +84,7 @@
       [heading]="includePaid() ? 'Keine bezahlten Listen' : 'Noch keine Listen'"
       [description]="emptyStateDescription()" />
   } @else {
-    <div class="list-stack">
+    <div class="list-stack grid gap-3">
       @for (list of lists(); track list.id) {
         <app-expense-list-card
           [list]="list"

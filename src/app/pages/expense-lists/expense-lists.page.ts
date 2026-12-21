@@ -50,6 +50,7 @@ export class ExpenseListsPage implements OnInit {
   readonly canClose = signal(false);
   readonly convertingListId = signal<string | null>(null);
   readonly error = signal('');
+  readonly createError = signal('');
   readonly message = signal('');
   listName = '';
   listType: ExpenseListType = 'one_off';
@@ -105,11 +106,30 @@ export class ExpenseListsPage implements OnInit {
     }
   }
 
-  async addList(): Promise<void> {
+  openCreateDialog(dialog: HTMLDialogElement): void {
+    this.createError.set('');
+    dialog.showModal();
+  }
+
+  closeCreateDialog(dialog: HTMLDialogElement): void {
+    if (!this.busy()) dialog.close();
+  }
+
+  cancelCreateDialog(event: Event, dialog: HTMLDialogElement): void {
+    event.preventDefault();
+    this.closeCreateDialog(dialog);
+  }
+
+  onCreateDialogClick(event: MouseEvent, dialog: HTMLDialogElement): void {
+    if (event.target === dialog) this.closeCreateDialog(dialog);
+  }
+
+  async addList(dialog: HTMLDialogElement): Promise<void> {
+    if (this.busy()) return;
     const name = this.listName.trim();
     if (!this.group()) return;
     if (!name) {
-      this.error.set('Bitte gib einen Listennamen ein.');
+      this.createError.set('Bitte gib einen Listennamen ein.');
       return;
     }
     if (
@@ -118,11 +138,12 @@ export class ExpenseListsPage implements OnInit {
         Number(this.dayOfMonth) < 1 ||
         Number(this.dayOfMonth) > 31)
     ) {
-      this.error.set('Der Stichtag muss zwischen 1 und 31 liegen.');
+      this.createError.set('Der Stichtag muss zwischen 1 und 31 liegen.');
       return;
     }
     this.busy.set(true);
     this.error.set('');
+    this.createError.set('');
     this.message.set('');
     try {
       await createExpenseList(this.groupId, {
@@ -138,10 +159,11 @@ export class ExpenseListsPage implements OnInit {
       this.interval = 'monthly';
       this.dayOfMonth = new Date().getDate();
       this.autoClose = false;
+      dialog.close();
       this.message.set('Die Ausgabenliste wurde erstellt.');
       await this.load();
     } catch (error) {
-      this.error.set(getActionErrorMessage(error));
+      this.createError.set(getActionErrorMessage(error));
     } finally {
       this.busy.set(false);
     }

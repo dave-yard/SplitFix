@@ -106,7 +106,7 @@
             In andere Liste übertragen
           </app-button>
         } @else { <span></span> }
-        <div class="item-actions">
+        <div class="item-actions mt-2 flex flex-wrap gap-2">
           <app-button [disabled]="busy" (activated)="close()">Abbrechen</app-button>
           <app-button variant="primary" type="submit"
             [disabled]="editForm.invalid || busy">Speichern</app-button>
@@ -131,7 +131,7 @@
       </div>
       <footer class="expense-dialog__footer">
         <app-button [disabled]="busy" (activated)="showTransfer = false">Zurück zur Bearbeitung</app-button>
-        <div class="item-actions">
+        <div class="item-actions mt-2 flex flex-wrap gap-2">
           <app-button [disabled]="busy" (activated)="close()">Abbrechen</app-button>
           <app-button variant="primary" type="submit"
             [disabled]="transferForm.invalid || busy || !transferTargets.length">Übertragen</app-button>

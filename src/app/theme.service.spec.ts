@@ -25,8 +25,8 @@ describe('ThemeService', () => {
   });
 
   it('restores a saved theme and ignores unknown saved values', () => {
-    localStorage.setItem('splitfix-theme', 'dvag');
-    expect(TestBed.inject(ThemeService).theme()).toBe('dvag');
+    localStorage.setItem('splitfix-theme', 'zelda-gold');
+    expect(TestBed.inject(ThemeService).theme()).toBe('zelda-gold');
 
     TestBed.resetTestingModule();
     localStorage.setItem('splitfix-theme', 'invalid');

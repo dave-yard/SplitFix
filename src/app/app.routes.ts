@@ -33,6 +33,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'profile',
+        loadComponent: () =>
+          import('./pages/profile/profile.page').then((module) => module.ProfilePage),
+      },
+      {
         path: 'groups/:groupId/admin',
         loadComponent: () =>
           import('./pages/group-admin/group-admin.page').then(

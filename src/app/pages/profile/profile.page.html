@@ -1,0 +1,26 @@
+<section class="page-heading mb-6 flex items-end justify-between gap-4 max-[680px]:flex-col max-[680px]:items-stretch">
+  <h1>Profil</h1>
+</section>
+
+<section class="card profile-settings max-w-[34rem]" aria-label="Profileinstellungen">
+  <form (ngSubmit)="saveProfileName()" #profileForm="ngForm">
+    <label for="profile-name">Anzeigename</label>
+    <input id="profile-name" class="w-full" name="profileName" [(ngModel)]="profileName"
+      required maxlength="80" autocomplete="name" [disabled]="savingProfile()" />
+    <app-button variant="primary" type="submit" cssClass="mt-3"
+      [disabled]="profileForm.invalid || !profileName.trim() || savingProfile()">Namen speichern</app-button>
+    @if (profileError()) { <p class="notice error mt-3! mb-0!" role="alert">{{ profileError() }}</p> }
+    @if (profileMessage()) { <p class="notice success mt-3! mb-0!" role="status">{{ profileMessage() }}</p> }
+  </form>
+
+  <div class="profile-settings__theme mt-5 border-t border-[var(--border)] pt-2">
+    <label for="theme-select">Farbschema</label>
+    <select #themeSelect id="theme-select" class="theme-select w-full cursor-pointer px-[.65rem]! py-2!"
+      [value]="theme.theme()" (change)="theme.setTheme(themeSelect.value)">
+      <option value="teal">Teal</option>
+      <option value="dvag">DVAG</option>
+      <option value="zelda">Zelda</option>
+      <option value="zelda-gold">Zelda Gold</option>
+    </select>
+  </div>
+</section>

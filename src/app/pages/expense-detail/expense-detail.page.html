@@ -1,8 +1,8 @@
-<a class="back-link" [routerLink]="['/groups', groupId]">← Zurück zu den Listen</a>
+<a class="back-link mb-5 inline-block font-semibold text-[var(--accent)] no-underline" [routerLink]="['/groups', groupId]">← Zurück zu den Listen</a>
 @if (loading()) {
   <p class="muted" role="status">Positionen werden geladen ...</p>
 } @else if (list()) {
-  <section class="page-heading">
+  <section class="page-heading mb-6 flex items-end justify-between gap-4 max-[680px]:flex-col max-[680px]:items-stretch">
     <div>
       <p class="eyebrow">
         {{ group()?.name }} · {{ list()!.status === 'open' ? 'Offen' : 'Abgeschlossen' }}
@@ -20,14 +20,14 @@
   }
 
   <div class="expense-workspace">
-    <div class="expense-sticky-header">
-      <div class="section-heading expense-toolbar">
-        <div class="expense-toolbar__title">
+    <div class="expense-sticky-header sticky top-0 z-[4] rounded-t-2xl border border-[var(--border)] bg-white px-5 py-[.8rem] shadow-[0_8px_24px_-20px_rgba(32,36,31,.45)] max-[680px]:px-[.8rem] max-[680px]:py-[.65rem]">
+      <div class="section-heading expense-toolbar flex flex-wrap items-center justify-between gap-4">
+        <div class="expense-toolbar__title flex flex-wrap items-center gap-[.6rem] [&_h2]:m-0!">
           <h2>{{ list()!.name }} -</h2>
           <h2>Positionen</h2>
           <strong>{{ totalCents() / 100 | currency: 'EUR' : 'symbol' : '1.2-2' : 'de-DE' }}</strong>
         </div>
-        <div class="expense-toolbar__actions">
+        <div class="expense-toolbar__actions flex flex-wrap items-center gap-[.6rem] [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:[stroke-width:1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]">
           @if (list()!.status === 'open' && canDelete()) {
             <app-button
               variant="icon-danger"
@@ -42,10 +42,10 @@
             </app-button>
           }
           @if (list()!.status === 'open' && canCreate()) {
-            <details class="scan-options">
-              <summary>Bon einscannen</summary>
-              <div class="scan-options__menu">
-                <label>
+            <details class="scan-options relative">
+              <summary class="cursor-pointer list-none rounded-[.7rem] bg-[var(--accent)] px-[.9rem] py-[.65rem] font-[650] text-white focus-visible:outline-[3px] focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">Bon einscannen</summary>
+              <div class="scan-options__menu absolute right-0 z-[3] min-w-[14rem] rounded-[.8rem] border border-[var(--border)] bg-white p-[.65rem] shadow-[0_12px_24px_-16px_rgba(32,36,31,.45)] max-[680px]:right-auto max-[680px]:left-0">
+                <label class="m-0! cursor-pointer rounded-lg p-[.55rem] hover:bg-[var(--accent-soft)] focus-within:bg-[var(--accent-soft)]">
                   Kamera
                   <input
                     class="sr-only"
@@ -56,7 +56,7 @@
                     (change)="uploadReceipt($event)"
                   />
                 </label>
-                <label>
+                <label class="m-0! cursor-pointer rounded-lg p-[.55rem] hover:bg-[var(--accent-soft)] focus-within:bg-[var(--accent-soft)]">
                   Datei auswählen
                   <input
                     class="sr-only"
@@ -66,7 +66,7 @@
                     (change)="uploadReceipt($event)"
                   />
                 </label>
-                <small>Bild oder PDF, maximal 3 PDF-Seiten</small>
+                <small class="block px-[.55rem] py-[.4rem] text-[#62685f]">Bild oder PDF, maximal 3 PDF-Seiten</small>
               </div>
             </details>
             <app-button
@@ -83,22 +83,22 @@
       <label class="sr-only" for="item-search">Positionen suchen</label>
       <input
         id="item-search"
-        class="search-input"
+        class="search-input mt-3 mb-[.65rem] w-full"
         type="search"
         [(ngModel)]="searchText"
         placeholder="Positionen suchen ..."
       />
     </div>
-    <section class="card expense-items">
+    <section class="card expense-items rounded-none! border-t-0!">
       @if (list()!.status === 'open' && canCreate() && showItemForm()) {
-        <form class="card item-form" (ngSubmit)="addItem()" #itemForm="ngForm">
+        <form class="card item-form mb-5" (ngSubmit)="addItem()" #itemForm="ngForm">
           <h2>Position hinzufügen</h2>
           <label for="item-kind">Art der Position</label>
           <select id="item-kind" name="itemKind" [(ngModel)]="itemIsReceipt">
             <option [ngValue]="false">Einzelposition</option>
             <option [ngValue]="true">Bon / Überposition</option>
           </select>
-          <div class="form-grid">
+          <div class="form-grid mb-4 grid grid-cols-[2fr_1fr_1fr] gap-3 max-[680px]:grid-cols-1 max-[680px]:gap-[.2rem] [&_input]:w-full [&_select]:w-full">
             <div>
               <label for="item-name">Bezeichnung</label>
               <input
@@ -151,7 +151,7 @@
       @if (items().length === 0) {
         <p class="muted">Noch keine Positionen in dieser Liste.</p>
       } @else {
-        <div class="item-stack">
+        <div class="item-stack grid gap-3">
           @for (node of visibleNodes(); track node.item.id) {
             <div>
               <ng-container
@@ -159,11 +159,12 @@
                 [ngTemplateOutletContext]="{ $implicit: node.item }"
               />
               @if (node.item.isReceipt && isReceiptComplete(node.item)) {
-                <details class="item-children" [open]="!!searchText.trim()">
-                  <summary>
+                <details class="item-children mt-1 mb-3 [&>.item-row]:ml-4 [&>.child-form]:ml-4" [open]="!!searchText.trim()">
+                  <summary class="cursor-pointer rounded-[.6rem] bg-[#f0f1ed] px-3 py-[.55rem] text-[.88rem] font-semibold text-[var(--accent-strong)]">
                     Bon · {{ childCount(node.item.id) }}
                     {{ childCount(node.item.id) === 1 ? 'Unterposition' : 'Unterpositionen' }} ·
-                    <span [class.remainder-warning]="node.remainderCents > 0">
+                    <span [class.remainder-warning]="node.remainderCents > 0"
+                      [class]="node.remainderCents > 0 ? 'text-[#b91c1c]' : ''">
                       Rest
                       {{
                         node.remainderCents / 100 | currency: 'EUR' : 'symbol' : '1.2-2' : 'de-DE'
@@ -189,7 +190,7 @@
                   }
                   @if (list()!.status === 'open' && canCreate() && !isTransferLocked(node.item)) {
                     @if (addingChildToId() === node.item.id) {
-                      <form class="child-form" (ngSubmit)="addChild(node.item)" #childForm="ngForm">
+                      <form class="child-form grid gap-1 py-3 [&_label]:mt-[.4rem]! [&_label]:mb-0! [&_input]:w-full [&_select]:w-full" (ngSubmit)="addChild(node.item)" #childForm="ngForm">
                         <h3>Unterposition hinzufügen</h3>
                         <label [for]="'child-name-' + node.item.id">Bezeichnung</label>
                         <input
@@ -219,7 +220,7 @@
                             <option [value]="member.id">{{ member.displayName }}</option>
                           }
                         </select>
-                        <div class="item-actions">
+                        <div class="item-actions mt-2 flex flex-wrap gap-2">
                           <app-button
                             variant="primary"
                             type="submit"
@@ -245,7 +246,7 @@
           }
         </div>
         <ng-template #itemRow let-item>
-          <article class="item-row">
+          <article class="item-row flex items-center gap-4 border-b border-[#edf0ed] py-[.85rem] last:border-b-0 max-[680px]:flex-wrap [&_strong]:tabular-nums">
             <div class="grow">
               <h3>
                 @for (part of item.name | searchHighlight: searchText; track $index) {
@@ -285,7 +286,7 @@
                     />
                   </label>
                   <form
-                    class="inline-form manual-receipt"
+                    class="inline-form manual-receipt mt-2 flex gap-2 max-[680px]:w-full max-[680px]:[&_input]:flex-1"
                     (ngSubmit)="completeReceipt(item)"
                     #receiptForm="ngForm"
                   >
@@ -308,12 +309,12 @@
               }
             </div>
             @if (!item.isReceipt || isReceiptComplete(item)) {
-              <div class="item-amount">
+              <div class="item-amount grid justify-items-end gap-[.1rem] text-right">
                 <strong>{{
                   item.amountCents / 100 | currency: 'EUR' : 'symbol' : '1.2-2' : 'de-DE'
                 }}</strong>
                 @if (assignmentLabel(item); as label) {
-                  <small class="item-assignment">{{ label }}</small>
+                  <small class="item-assignment text-[.8rem] text-[#62685f] tabular-nums">{{ label }}</small>
                 }
               </div>
             }
@@ -369,10 +370,10 @@
       />
     }
     @if (payments().length) {
-      <section class="card payment-section">
+      <section class="card payment-section mt-5">
         <h2>Erstattungen</h2>
         @for (payment of payments(); track payment.id) {
-          <article class="item-row">
+          <article class="item-row flex items-center gap-4 border-b border-[#edf0ed] py-[.85rem] last:border-b-0 max-[680px]:flex-wrap [&_strong]:tabular-nums">
             <p class="grow">
               {{ payerName(payment.fromMemberId) }} erstattet {{ payerName(payment.toMemberId) }}
             </p>
@@ -392,9 +393,9 @@
         }
       </section>
     }
-    <div class="expense-sticky-footer">
-      <details class="settlement-details">
-        <summary>
+    <div class="expense-sticky-footer sticky bottom-0 z-[4] rounded-b-2xl border border-[var(--border)] bg-white px-5 py-3 shadow-[0_8px_24px_-20px_rgba(32,36,31,.45)] max-[680px]:px-[.8rem] max-[680px]:py-[.65rem]">
+      <details class="settlement-details group">
+        <summary class="flex cursor-pointer list-none items-center gap-2 text-[.9rem] font-[650] text-[var(--accent-strong)] focus-visible:outline-[3px] focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden [&>span]:flex-1 [&>strong]:whitespace-nowrap [&>strong]:tabular-nums">
           @if (settlementPreview().error) {
             <span>Rückzahlungen nicht verfügbar</span>
           } @else {
@@ -408,11 +409,11 @@
               }}</strong
             >
           }
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <svg class="shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round] group-open:rotate-180" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="m6 9 6 6 6-6" />
           </svg>
         </summary>
-        <div class="settlement-details__content">
+        <div class="settlement-details__content max-h-[min(30svh,18rem)] overflow-y-auto pt-[.6rem] [&_p]:m-0! [&_p]:mb-2!">
           @if (list()!.status === 'open') {
             <p class="muted">
               Die Vorschau berücksichtigt Bonbeträge und individuelle Verteilungen der
@@ -430,7 +431,7 @@
               <p class="notice error" role="alert">{{ preview.error }}</p>
             } @else {
               @for (transfer of preview.transfers; track $index) {
-                <p class="settlement-transfer">
+                <p class="settlement-transfer flex justify-between gap-4 tabular-nums">
                   <span
                     >{{ payerName(transfer.fromMemberId) }} erstattet
                     {{ payerName(transfer.toMemberId) }}</span

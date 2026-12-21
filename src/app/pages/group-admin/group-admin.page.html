@@ -1,8 +1,8 @@
-<a class="back-link" [routerLink]="['/groups', groupId]">← Zurück zur Gruppe</a>
+<a class="back-link mb-5 inline-block font-semibold text-[var(--accent)] no-underline" [routerLink]="['/groups', groupId]">← Zurück zur Gruppe</a>
 @if (loading()) {
   <p class="muted" role="status">Gruppeneinstellungen werden geladen ...</p>
 } @else if (group()) {
-  <section class="page-heading">
+  <section class="page-heading mb-6 flex items-end justify-between gap-4 max-[680px]:flex-col max-[680px]:items-stretch">
     <div>
       <p class="eyebrow">Gruppenverwaltung</p>
       <h1>{{ group()!.name }}</h1>
@@ -11,9 +11,9 @@
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice" role="status">{{ message() }}</p> }
 
-  <section class="card admin-section">
+  <section class="card admin-section mb-4">
     <h2>Allgemeine Einstellungen</h2>
-    <form class="inline-form" (ngSubmit)="saveName()" #nameForm="ngForm">
+    <form class="inline-form flex gap-2 max-[680px]:w-full max-[680px]:[&_input]:flex-1" (ngSubmit)="saveName()" #nameForm="ngForm">
       <label class="sr-only" for="group-rename">Gruppenname</label>
       <input id="group-rename" name="name" [(ngModel)]="name"
         required maxlength="80" />
@@ -22,9 +22,9 @@
     </form>
   </section>
 
-  <section class="card admin-section">
+  <section class="card admin-section mb-4">
     <h2>Mitglieder</h2>
-    <div class="member-stack">
+    <div class="member-stack grid gap-3">
       @for (member of members(); track member.id) {
         <app-group-member-card
           [member]="member"
@@ -36,10 +36,10 @@
     </div>
   </section>
 
-  <section class="card admin-section">
+  <section class="card admin-section mb-4">
     <h2>Person aus Kontakten hinzufügen</h2>
     <p class="muted">Neue Personen werden zuerst privat in deinen Kontakten gespeichert. Es wird keine Einladung versendet.</p>
-    <form class="contact-form" (ngSubmit)="addMember()" #memberForm="ngForm">
+    <form class="contact-form mb-5 grid grid-cols-[1fr_1fr_auto] items-end gap-3 max-[680px]:grid-cols-1 [&_input]:w-full" (ngSubmit)="addMember()" #memberForm="ngForm">
       <div>
         <label for="contact-name">Name</label>
         <input id="contact-name" name="contactName" [(ngModel)]="contactName"
@@ -58,7 +58,7 @@
     }
   </section>
 
-  <section class="card admin-section danger-zone">
+  <section class="card admin-section danger-zone mb-4 border-[#fecaca]!">
     <h2>Gruppe archivieren</h2>
     <p class="muted">Die Gruppe bleibt für Mitglieder sechs Monate lesbar und wird danach automatisch gelöscht.</p>
     <app-button variant="danger" [disabled]="busy()"

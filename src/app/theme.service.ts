@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 
-export const THEMES = ['teal', 'dvag', 'zelda'] as const;
+export const THEMES = ['teal', 'dvag', 'zelda', 'zelda-gold'] as const;
 export type Theme = (typeof THEMES)[number];
 
 const STORAGE_KEY = 'splitfix-theme';

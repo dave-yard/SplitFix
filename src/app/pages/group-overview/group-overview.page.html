@@ -1,9 +1,9 @@
-<section class="page-heading">
+<section class="page-heading mb-6 flex items-end justify-between gap-4 max-[680px]:flex-col max-[680px]:items-stretch">
   <div>
     <p class="eyebrow">Dein Überblick</p>
     <h1>Deine Gruppen</h1>
   </div>
-  <form class="inline-form" (ngSubmit)="addGroup()" #groupForm="ngForm">
+  <form class="inline-form flex gap-2 max-[680px]:w-full max-[680px]:[&_input]:flex-1" (ngSubmit)="addGroup()" #groupForm="ngForm">
     <label class="sr-only" for="group-name">Gruppenname</label>
     <input id="group-name" name="groupName" [(ngModel)]="groupName"
       required maxlength="80" placeholder="Neue Gruppe" />
@@ -38,16 +38,16 @@
 } @else {
   <p id="group-sort-help" class="sr-only">Zum Sortieren ziehen oder die Pfeiltasten nach oben und unten verwenden.</p>
   <p class="sr-only" role="status" aria-live="polite">{{ sortStatus() }}</p>
-  <div class="card-grid" cdkDropList cdkDropListOrientation="mixed"
+  <div class="card-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-4" cdkDropList cdkDropListOrientation="mixed"
     (cdkDropListDropped)="dropGroup($event)">
     @for (group of groups(); track group.id; let index = $index) {
-      <div class="sortable-group" cdkDrag [cdkDragDisabled]="sorting() || busy() || groups().length < 2">
+      <div class="sortable-group relative min-w-0" cdkDrag [cdkDragDisabled]="sorting() || busy() || groups().length < 2">
         <app-group-card
           [group]="group"
           (open)="openGroup($event)"
           (manage)="manageGroup($event)" />
         @if (groups().length > 1) {
-          <button type="button" class="group-card__grip" cdkDragHandle
+          <button type="button" class="group-card__grip absolute top-5 right-5 grid size-10 touch-none cursor-grab place-items-center rounded-lg border-0 bg-transparent text-[#62685f] hover:bg-[var(--accent-soft)] active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-55 [&_svg]:fill-current" cdkDragHandle
             [attr.aria-label]="'Gruppe sortieren: ' + group.name"
             aria-describedby="group-sort-help" [attr.aria-disabled]="sorting() || busy()"
             (keydown.arrowup)="moveGroupByKeyboard($event, index, -1)"
