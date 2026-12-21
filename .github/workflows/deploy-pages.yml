@@ -1,0 +1,58 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build -- --base-href /SplitFix/
+      - name: Create runtime configuration and SPA fallback
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const url = process.env.SUPABASE_URL?.trim();
+            const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
+            if (!url || !publishableKey) {
+              throw new Error("Set the SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY repository variables.");
+            }
+            fs.writeFileSync("dist/SplitFix/browser/supabase-config.json", JSON.stringify({ url, publishableKey }));
+            fs.copyFileSync("dist/SplitFix/browser/index.html", "dist/SplitFix/browser/404.html");
+          '
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/SplitFix/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
