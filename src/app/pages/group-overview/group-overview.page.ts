@@ -2,17 +2,17 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { Group, GroupInvitation } from '../../types/group';
+import type { Group, GroupInvitation } from '../../../types/group';
 import {
   acceptGroupInvitation,
   createGroup,
   getGroupInvitation,
   getMyGroups,
   saveMyGroupOrder,
-} from '../../services/groupService';
-import { EmptyStateComponent } from '../components/empty-state/empty-state';
-import { GroupCardComponent } from '../components/group-card/group-card';
-import { ButtonComponent } from '../components/button/button';
+} from '../../../services/groupService';
+import { EmptyStateComponent } from '../../components/empty-state/empty-state';
+import { GroupCardComponent } from '../../components/group-card/group-card';
+import { ButtonComponent } from '../../components/button/button';
 
 @Component({
   selector: 'app-group-overview',

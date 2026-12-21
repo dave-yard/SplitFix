@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Group } from '../../types/group';
+import type { Group } from '../../../types/group';
 import { GroupOverviewPage } from './group-overview.page';
 
 const groups: Group[] = ['Alpha', 'Beta', 'Gamma'].map((name, index) => ({

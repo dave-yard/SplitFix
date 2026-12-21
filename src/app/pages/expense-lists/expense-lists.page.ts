@@ -6,8 +6,8 @@ import type {
   ExpenseListType,
   Group,
   RecurringInterval,
-} from '../../types/group';
-import { getGroupMembers, getMyGroups } from '../../services/groupService';
+} from '../../../types/group';
+import { getGroupMembers, getMyGroups } from '../../../services/groupService';
 import {
   completeExpenseList,
   createExpenseList,
@@ -15,17 +15,17 @@ import {
   markExpenseListPaid,
   updateExpenseListType,
   type ExpenseListFilter,
-} from '../../services/listService';
-import { processRecurringExpenseLists } from '../../services/recurringService';
-import { getActionErrorMessage } from '../../lib/errorMessage';
-import { AuthService } from '../auth/auth.service';
-import { calculateNextPeriodDate, getPeriodStartDate } from '../../lib/recurringSchedule';
-import { EmptyStateComponent } from '../components/empty-state/empty-state';
-import { ButtonComponent } from '../components/button/button';
+} from '../../../services/listService';
+import { processRecurringExpenseLists } from '../../../services/recurringService';
+import { getActionErrorMessage } from '../../../lib/errorMessage';
+import { AuthService } from '../../auth/auth.service';
+import { calculateNextPeriodDate, getPeriodStartDate } from '../../../lib/recurringSchedule';
+import { EmptyStateComponent } from '../../components/empty-state/empty-state';
+import { ButtonComponent } from '../../components/button/button';
 import {
   ExpenseListCardComponent,
   type ExpenseListConversion,
-} from '../components/expense-list-card/expense-list-card';
+} from '../../components/expense-list-card/expense-list-card';
 
 @Component({
   selector: 'app-expense-lists',

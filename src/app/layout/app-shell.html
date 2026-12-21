@@ -1,0 +1,57 @@
+<header #header class="app-header">
+  <nav class="header-nav" aria-label="Hauptnavigation">
+    <button #navigationTrigger type="button" class="wordmark header-menu-trigger"
+      aria-controls="navigation-menu" [attr.aria-expanded]="openMenu() === 'navigation'"
+      (click)="toggleMenu('navigation')">
+      SplitFix
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    @if (openMenu() === 'navigation') {
+      <div id="navigation-menu" class="header-menu header-menu--navigation">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          (click)="openMenu.set(null)">Gruppen</a>
+        <a routerLink="/contacts" routerLinkActive="active" (click)="openMenu.set(null)">Kontakte</a>
+      </div>
+    }
+  </nav>
+
+  <div class="header-profile">
+    <button #profileTrigger type="button" class="header-menu-trigger"
+      aria-controls="profile-menu" [attr.aria-expanded]="openMenu() === 'profile'"
+      (click)="toggleMenu('profile')">
+      Profil
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    @if (openMenu() === 'profile') {
+      <section id="profile-menu" class="header-menu header-menu--profile" aria-label="Profil">
+        <form (ngSubmit)="saveProfileName()" #profileForm="ngForm">
+          <label for="profile-name">Anzeigename</label>
+          <input id="profile-name" name="profileName" [(ngModel)]="profileName"
+            required maxlength="80" autocomplete="name" [disabled]="savingProfile()" />
+          <app-button variant="primary" type="submit"
+            [disabled]="profileForm.invalid || !profileName.trim() || savingProfile()">Namen speichern</app-button>
+          @if (profileError()) { <p class="notice error" role="alert">{{ profileError() }}</p> }
+          @if (profileMessage()) { <p class="notice success" role="status">{{ profileMessage() }}</p> }
+        </form>
+        <label for="theme-select">Farbschema</label>
+        <select #themeSelect id="theme-select" class="theme-select"
+          [value]="theme.theme()" (change)="theme.setTheme(themeSelect.value)">
+          <option value="teal">Teal</option>
+          <option value="dvag">DVAG</option>
+          <option value="zelda">Zelda</option>
+        </select>
+      </section>
+    }
+  </div>
+
+  <app-button ariaLabel="Abmelden" cssClass="header-logout" (activated)="logout()">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 4H5v16h5M14 8l4 4-4 4m4-4H9" />
+    </svg>
+    <span class="header-logout__label">Abmelden</span>
+  </app-button>
+</header>
+@if (logoutError()) { <p class="notice error header-error" role="alert">{{ logoutError() }}</p> }
+<main class="page-container">
+  <router-outlet />
+</main>

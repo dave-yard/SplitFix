@@ -3,8 +3,8 @@ import localeDe from '@angular/common/locales/de';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExpenseItem, ExpenseList } from '../../types/group';
-import { AuthService } from '../auth/auth.service';
+import type { ExpenseItem, ExpenseList } from '../../../types/group';
+import { AuthService } from '../../auth/auth.service';
 import { ExpenseDetailPage } from './expense-detail.page';
 
 const list: ExpenseList = {

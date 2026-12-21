@@ -93,6 +93,11 @@ export class AuthService {
     });
   }
 
+  async setDisplayName(displayName: string): Promise<void> {
+    const { setMyDisplayName } = await import('../../services/groupService');
+    await setMyDisplayName(displayName);
+  }
+
   logout(): Promise<void> {
     return signOut();
   }

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { Group, GroupMember, PersonalContact } from '../../types/group';
+import type { Group, GroupMember, PersonalContact } from '../../../types/group';
 import {
   addGroupMember,
   archiveGroup,
@@ -13,10 +13,10 @@ import {
   renameGroup,
   setGroupMemberAdmin,
   updateGroupMemberPermissions,
-} from '../../services/groupService';
-import { getActionErrorMessage } from '../../lib/errorMessage';
-import { GroupMemberCardComponent } from '../components/group-member-card/group-member-card';
-import { ButtonComponent } from '../components/button/button';
+} from '../../../services/groupService';
+import { getActionErrorMessage } from '../../../lib/errorMessage';
+import { GroupMemberCardComponent } from '../../components/group-member-card/group-member-card';
+import { ButtonComponent } from '../../components/button/button';
 
 @Component({
   selector: 'app-group-admin',

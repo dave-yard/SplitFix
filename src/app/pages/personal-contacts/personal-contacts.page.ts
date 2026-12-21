@@ -1,15 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { PersonalContact } from '../../types/group';
+import type { PersonalContact } from '../../../types/group';
 import {
   createPersonalContact,
   getMyContacts,
   removePersonalContact,
   renamePersonalContact,
-} from '../../services/groupService';
-import { getActionErrorMessage } from '../../lib/errorMessage';
-import { EmptyStateComponent } from '../components/empty-state/empty-state';
-import { ButtonComponent } from '../components/button/button';
+} from '../../../services/groupService';
+import { getActionErrorMessage } from '../../../lib/errorMessage';
+import { EmptyStateComponent } from '../../components/empty-state/empty-state';
+import { ButtonComponent } from '../../components/button/button';
 
 @Component({
   selector: 'app-personal-contacts',

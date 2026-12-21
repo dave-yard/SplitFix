@@ -21,35 +21,35 @@ export const routes: Routes = [
       {
         path: '',
         loadComponent: () =>
-          import('./pages/group-overview.page').then(
+          import('./pages/group-overview/group-overview.page').then(
             (module) => module.GroupOverviewPage,
           ),
       },
       {
         path: 'contacts',
         loadComponent: () =>
-          import('./pages/personal-contacts.page').then(
+          import('./pages/personal-contacts/personal-contacts.page').then(
             (module) => module.PersonalContactsPage,
           ),
       },
       {
         path: 'groups/:groupId/admin',
         loadComponent: () =>
-          import('./pages/group-admin.page').then(
+          import('./pages/group-admin/group-admin.page').then(
             (module) => module.GroupAdminPage,
           ),
       },
       {
         path: 'groups/:groupId/lists/:listId',
         loadComponent: () =>
-          import('./pages/expense-detail.page').then(
+          import('./pages/expense-detail/expense-detail.page').then(
             (module) => module.ExpenseDetailPage,
           ),
       },
       {
         path: 'groups/:groupId',
         loadComponent: () =>
-          import('./pages/expense-lists.page').then(
+          import('./pages/expense-lists/expense-lists.page').then(
             (module) => module.ExpenseListsPage,
           ),
       },

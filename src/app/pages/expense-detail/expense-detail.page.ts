@@ -8,8 +8,8 @@ import type {
   ExpenseListPayment,
   Group,
   GroupMember,
-} from '../../types/group';
-import { getGroupMembers, getGroupSplitDefault, getMyGroups } from '../../services/groupService';
+} from '../../../types/group';
+import { getGroupMembers, getGroupSplitDefault, getMyGroups } from '../../../services/groupService';
 import {
   createExpenseItem,
   completeReceiptManually,
@@ -23,24 +23,24 @@ import {
   uploadAndProcessReceipt,
   uploadReceiptForExistingItem,
   updateExpenseItem,
-} from '../../services/itemService';
+} from '../../../services/itemService';
 import {
   getExpenseListPayments,
   getExpenseLists,
   markExpenseListPaymentPaid,
-} from '../../services/listService';
-import { parseSignedAmountToCents } from '../../lib/money';
-import { getActionErrorMessage } from '../../lib/errorMessage';
-import { buildItemNodes, filterItemNodes, sumTopLevelCents, toSettlementItems } from '../../lib/itemHierarchy';
-import { describeItemAssignment, orderChildrenByAssignment } from '../../lib/itemAssignment';
-import { calculateSettlement } from '../../lib/settlement';
-import { isOpenReceipt } from '../../lib/receiptProcessing';
-import { AuthService } from '../auth/auth.service';
-import type { ExpenseSplitRule } from '../../lib/expenseSplit';
-import { ButtonComponent } from '../components/button/button';
-import { DateTimePickerComponent } from '../components/date-time-picker/date-time-picker';
-import { ExpenseItemDialogComponent, type ExpenseItemEditValues } from '../components/expense-item-dialog/expense-item-dialog';
-import { SearchHighlightPipe } from '../components/search-highlight/search-highlight';
+} from '../../../services/listService';
+import { parseSignedAmountToCents } from '../../../lib/money';
+import { getActionErrorMessage } from '../../../lib/errorMessage';
+import { buildItemNodes, filterItemNodes, sumTopLevelCents, toSettlementItems } from '../../../lib/itemHierarchy';
+import { describeItemAssignment, orderChildrenByAssignment } from '../../../lib/itemAssignment';
+import { calculateSettlement } from '../../../lib/settlement';
+import { isOpenReceipt } from '../../../lib/receiptProcessing';
+import { AuthService } from '../../auth/auth.service';
+import type { ExpenseSplitRule } from '../../../lib/expenseSplit';
+import { ButtonComponent } from '../../components/button/button';
+import { DateTimePickerComponent } from '../../components/date-time-picker/date-time-picker';
+import { ExpenseItemDialogComponent, type ExpenseItemEditValues } from '../../components/expense-item-dialog/expense-item-dialog';
+import { SearchHighlightPipe } from '../../components/search-highlight/search-highlight';
 
 @Component({
   selector: 'app-expense-detail',
