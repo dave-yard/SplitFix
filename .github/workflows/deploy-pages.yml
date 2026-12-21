@@ -16,8 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
@@ -26,14 +26,14 @@ jobs:
       - name: Create runtime configuration and SPA fallback
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           node -e '
             const fs = require("node:fs");
             const url = process.env.SUPABASE_URL?.trim();
             const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
             if (!url || !publishableKey) {
-              throw new Error("Set the SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY repository variables.");
+              throw new Error("Set SUPABASE_URL as a repository variable and SUPABASE_PUBLISHABLE_KEY as a repository secret or variable.");
             }
             fs.writeFileSync("dist/SplitFix/browser/supabase-config.json", JSON.stringify({ url, publishableKey }));
             fs.copyFileSync("dist/SplitFix/browser/index.html", "dist/SplitFix/browser/404.html");

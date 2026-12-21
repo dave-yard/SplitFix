@@ -35,11 +35,13 @@ Einmalige Einrichtung:
 
 1. Im GitHub-Repository unter **Settings → Pages → Build and deployment**
    als Source **GitHub Actions** auswählen.
-2. Unter **Settings → Secrets and variables → Actions → Variables** zwei
-   Repository-Variablen anlegen:
-   - `SUPABASE_URL`: die Projekt-URL aus Supabase.
-   - `SUPABASE_PUBLISHABLE_KEY`: der Publishable Key oder der ältere
-     `anon`-Key aus Supabase.
+2. Unter **Settings → Secrets and variables → Actions** anlegen:
+   - Unter **Variables** die Repository-Variable `SUPABASE_URL` mit der
+     Projekt-URL aus Supabase.
+   - Unter **Secrets** das Repository-Secret `SUPABASE_PUBLISHABLE_KEY` mit
+     dem Publishable Key oder dem älteren `anon`-Key aus Supabase. Alternativ
+     kann der Schlüssel unter demselben Namen als Variable hinterlegt werden;
+     falls beides existiert, wird das Secret verwendet.
 3. In Supabase unter **Authentication → URL Configuration** die Site URL auf
    `https://dave-yard.github.io/SplitFix/` setzen und diese Adresse zu den
    Redirect URLs hinzufügen. Die bisherige localhost-Adresse für die lokale
@@ -48,7 +50,7 @@ Einmalige Einrichtung:
    überprüfen. Anschließend Anmeldung, E-Mail-Links und direkte Links zu
    Unterseiten einschließlich Neuladen testen.
 
-Der Workflow schreibt die Variablen in die veröffentlichte
+Der Workflow schreibt diese Werte in die veröffentlichte
 `supabase-config.json`; sie sind für alle Besucher sichtbar. Niemals einen
 Secret- oder `service_role`-Key verwenden. Der Schutz der Daten muss über die
 Supabase-Berechtigungen und Row Level Security erfolgen.
