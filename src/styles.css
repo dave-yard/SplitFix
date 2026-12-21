@@ -266,6 +266,26 @@ a { text-underline-offset: .2em; }
 .item-row { padding: .85rem 0; border-bottom: 1px solid #edf0ed; }
 .item-row:last-child { border-bottom: 0; }
 .expense-toolbar { flex-wrap: wrap; }
+.app-header:has(~ .page-container app-expense-detail) { position: static; }
+.expense-sticky-header, .expense-sticky-footer {
+  position: sticky; z-index: 4; background: #fff; border: 1px solid var(--border);
+  box-shadow: 0 8px 24px -20px rgba(32, 36, 31, .45);
+}
+.expense-sticky-header { top: 0; padding: .8rem 1.25rem; border-radius: 1rem 1rem 0 0; }
+.expense-sticky-header .search-input { margin-bottom: .65rem; }
+.expense-sticky-header .section-heading { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+.expense-items { border-radius: 0; border-top: 0; }
+.expense-sticky-footer { bottom: 0; padding: .75rem 1.25rem; border-radius: 0 0 1rem 1rem; }
+.settlement-details summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; color: var(--accent-strong); font-size: .9rem; font-weight: 650; list-style: none; }
+.settlement-details summary::-webkit-details-marker { display: none; }
+.settlement-details summary span { flex: 1; }
+.settlement-details summary strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.settlement-details summary svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.settlement-details[open] summary svg { transform: rotate(180deg); }
+.settlement-details summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.settlement-details__content { max-height: min(30svh, 18rem); overflow-y: auto; padding-top: .6rem; }
+.settlement-details__content p { margin: 0 0 .5rem; }
+.settlement-transfer { display: flex; justify-content: space-between; gap: 1rem; font-variant-numeric: tabular-nums; }
 .expense-toolbar__title, .expense-toolbar__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
 .expense-toolbar__title h2 { margin: 0; }
 .expense-toolbar__actions svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -332,4 +352,5 @@ mark { background: #fff1a8; color: #20241f; border-radius: .15rem; }
   .button-stack { justify-content: flex-end; }
   .item-row { flex-wrap: wrap; }
   .scan-options__menu { right: auto; left: 0; }
+  .expense-sticky-header, .expense-sticky-footer { padding: .65rem .8rem; }
 }

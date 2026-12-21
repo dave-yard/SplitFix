@@ -17,73 +17,7 @@ import { ButtonComponent } from '../components/button/button';
 @Component({
   selector: 'app-group-overview',
   imports: [FormsModule, EmptyStateComponent, GroupCardComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList],
-  template: `
-    <section class="page-heading">
-      <div>
-        <p class="eyebrow">Dein Überblick</p>
-        <h1>Deine Gruppen</h1>
-      </div>
-      <form class="inline-form" (ngSubmit)="addGroup()" #groupForm="ngForm">
-        <label class="sr-only" for="group-name">Gruppenname</label>
-        <input id="group-name" name="groupName" [(ngModel)]="groupName"
-          required maxlength="80" placeholder="Neue Gruppe" />
-        <app-button variant="primary" type="submit" [disabled]="groupForm.invalid || busy() || sorting()">
-          {{ busy() ? 'Wird erstellt ...' : 'Gruppe erstellen' }}
-        </app-button>
-      </form>
-    </section>
-
-    @if (invitationToken()) {
-      <section class="card invite-card">
-        <h2>Gruppeneinladung</h2>
-        @if (invitationLoading()) {
-          <p class="muted" role="status">Einladung wird geladen ...</p>
-        } @else if (invitation()) {
-          <p>{{ invitation()!.displayName }} lädt dich in die Gruppe
-            <strong>{{ invitation()!.groupName }}</strong> ein.</p>
-          <app-button variant="primary" [disabled]="busy() || sorting()"
-            (click)="acceptInvitation()">Einladung annehmen</app-button>
-          <app-button variant="text" (click)="dismissInvitation()">Abbrechen</app-button>
-        }
-      </section>
-    }
-
-    @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
-    @if (loading()) {
-      <p class="muted" role="status">Gruppen werden geladen ...</p>
-    } @else if (groups().length === 0) {
-      <app-empty-state
-        heading="Noch keine Gruppe"
-        description="Erstelle eine Gruppe für deine WG, Reise oder gemeinsamen Ausgaben." />
-    } @else {
-      <p id="group-sort-help" class="sr-only">Zum Sortieren ziehen oder die Pfeiltasten nach oben und unten verwenden.</p>
-      <p class="sr-only" role="status" aria-live="polite">{{ sortStatus() }}</p>
-      <div class="card-grid" cdkDropList cdkDropListOrientation="mixed"
-        (cdkDropListDropped)="dropGroup($event)">
-        @for (group of groups(); track group.id; let index = $index) {
-          <div class="sortable-group" cdkDrag [cdkDragDisabled]="sorting() || busy() || groups().length < 2">
-            <app-group-card
-              [group]="group"
-              (open)="openGroup($event)"
-              (manage)="manageGroup($event)" />
-            @if (groups().length > 1) {
-              <button type="button" class="group-card__grip" cdkDragHandle
-                [attr.aria-label]="'Gruppe sortieren: ' + group.name"
-                aria-describedby="group-sort-help" [attr.aria-disabled]="sorting() || busy()"
-                (keydown.arrowup)="moveGroupByKeyboard($event, index, -1)"
-                (keydown.arrowdown)="moveGroupByKeyboard($event, index, 1)">
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-                  <circle cx="5" cy="4" r="1.25" /><circle cx="11" cy="4" r="1.25" />
-                  <circle cx="5" cy="8" r="1.25" /><circle cx="11" cy="8" r="1.25" />
-                  <circle cx="5" cy="12" r="1.25" /><circle cx="11" cy="12" r="1.25" />
-                </svg>
-              </button>
-            }
-          </div>
-        }
-      </div>
-    }
-  `,
+  templateUrl: './group-overview.page.html',
 })
 export class GroupOverviewPage implements OnInit {
   private readonly route = inject(ActivatedRoute);

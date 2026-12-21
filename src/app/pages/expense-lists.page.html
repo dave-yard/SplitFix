@@ -1,0 +1,87 @@
+<a class="back-link" routerLink="/">Zur Gruppenübersicht</a>
+@if (loading()) {
+  <p class="muted" role="status">Listen werden geladen ...</p>
+} @else if (group()) {
+  <section class="page-heading">
+    <div>
+      <h1>{{ group()!.name }}</h1>
+      <p class="muted page-subtitle">Ausgabenlisten</p>
+    </div>
+    @if (group()!.currentUserIsAdmin && !group()!.archivedAt) {
+      <form class="create-list-form" (ngSubmit)="addList()" #listForm="ngForm">
+        <div class="inline-form">
+          <label class="sr-only" for="list-name">Listenname</label>
+          <input id="list-name" name="listName" [(ngModel)]="listName"
+            required maxlength="80" placeholder="Neue Liste" />
+          <app-button variant="primary" type="submit" [disabled]="listForm.invalid || busy()">
+            {{ busy() ? 'Wird erstellt ...' : 'Liste erstellen' }}
+          </app-button>
+        </div>
+        <label class="compact-label" for="list-type">Listentyp</label>
+        <select id="list-type" name="listType" [(ngModel)]="listType">
+          <option value="one_off">Einmalige Liste</option>
+          <option value="recurring">Wiederkehrende Liste</option>
+        </select>
+        @if (listType === 'recurring') {
+          <div class="recurring-options">
+            <label for="recurring-interval">Intervall</label>
+            <select id="recurring-interval" name="interval" [(ngModel)]="interval">
+              <option value="monthly">Monatlich</option>
+              <option value="quarterly">Quartalsweise</option>
+              <option value="yearly">Jährlich</option>
+            </select>
+            <label for="recurring-day">Stichtag (1–31)</label>
+            <input id="recurring-day" name="dayOfMonth" type="number" min="1" max="31"
+              [(ngModel)]="dayOfMonth" required />
+            <p class="help-copy">
+              Gibt es den Tag im Zielmonat nicht, wird der Monatsletzte verwendet.
+            </p>
+            <label class="checkbox-label">
+              <input type="checkbox" name="autoClose" [(ngModel)]="autoClose" />
+              Am Periodenende automatisch abrechnen
+            </label>
+            <p class="help-copy">
+              Salden und Ausgleiche werden berechnet; Erstattungen bleiben offen.
+            </p>
+          </div>
+        }
+      </form>
+    }
+  </section>
+  @if (group()!.archivedAt) {
+    <p class="notice" role="status">Diese Gruppe ist archiviert und kann nur noch gelesen werden.</p>
+  }
+  <div class="list-toolbar">
+    <h2>{{ includePaid() ? 'Bezahlte Listen' : 'Offene und abgeschlossene Listen' }}</h2>
+    <label class="filter-row">
+      <input type="checkbox" [checked]="includePaid()" (change)="changeFilter($event)" />
+      Nur bezahlte anzeigen
+    </label>
+  </div>
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (lists().length === 0) {
+    <app-empty-state
+      [heading]="includePaid() ? 'Keine bezahlten Listen' : 'Noch keine Listen'"
+      [description]="emptyStateDescription()" />
+  } @else {
+    <div class="list-stack">
+      @for (list of lists(); track list.id) {
+        <app-expense-list-card
+          [list]="list"
+          [nextPeriodDate]="nextPeriodDate(list)"
+          [busy]="busy()"
+          [canClose]="canClose()"
+          [canAdmin]="!!group()!.currentUserIsAdmin && !group()!.archivedAt"
+          [conversionOpen]="convertingListId() === list.id"
+          (open)="openList($event)"
+          (complete)="complete($event)"
+          (markPaid)="markPaid($event)"
+          (toggleConversion)="toggleConversion($event)"
+          (conversionChanged)="saveConversion($event.list, $event.conversion)" />
+      }
+    </div>
+  }
+} @else {
+  <p class="notice error" role="alert">Gruppe nicht gefunden.</p>
+}

@@ -61,7 +61,7 @@ describe('ExpenseDetailPage', () => {
     const details = root.querySelector('details.item-children') as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(details.querySelector('.remainder-warning')?.textContent).toContain('6,00');
-    expect(root.querySelector('app-expense-total')?.textContent).toContain('12,50');
+    expect(root.querySelector('.expense-toolbar__title')?.textContent).toContain('12,50');
 
     page.searchText = 'milch';
     fixture.detectChanges();
@@ -69,7 +69,123 @@ describe('ExpenseDetailPage', () => {
     expect(root.querySelector('mark')?.textContent?.toLowerCase()).toBe('milch');
     expect(root.textContent).toContain('Supermarkt');
     expect(root.textContent).not.toContain('Brot');
-    expect(root.querySelector('app-expense-total')?.textContent).toContain('12,50');
+    expect(root.querySelector('.expense-toolbar__title')?.textContent).toContain('12,50');
+  });
+
+  it('shows a settlement preview for the whole list, including receipt splits, while searching', () => {
+    page.members.set([
+      { id: 'member-1', displayName: 'Alex' } as never,
+      { id: 'member-2', displayName: 'Anna' } as never,
+    ]);
+    page.splitRules.set({ child: { mode: 'complete', memberId: 'member-2' } });
+    page.searchText = 'Brot';
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const details = root.querySelector<HTMLDetailsElement>('.settlement-details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('Anna erstattet Alex');
+    expect(details.textContent).toContain('8,25');
+    expect(details.textContent).toContain('Bonbeträge und individuelle Verteilungen');
+    expect(details.textContent).not.toContain('noch nicht berücksichtigt');
+    expect(root.querySelector('.expense-sticky-header #item-search')).not.toBeNull();
+    expect(root.querySelector('.expense-sticky-header .expense-toolbar')).not.toBeNull();
+    expect(details.querySelector('summary')?.textContent).toContain('8,25');
+    expect(details.querySelector('summary')?.textContent).toContain('ca.');
+    expect(root.querySelector('.expense-sticky-footer')?.textContent).not.toContain('Gesamtsumme');
+  });
+
+  it('includes the receipt total and calculates individually distributed sub-items separately', () => {
+    page.members.set([
+      { id: 'member-1', displayName: 'Alex' } as never,
+      { id: 'member-2', displayName: 'Anna' } as never,
+    ]);
+    page.items.set([
+      item({ amountCents: 10000 }),
+      item({ id: 'personal', amountCents: 2000, isReceipt: false, parentItemId: 'receipt' }),
+      item({ id: 'shared', amountCents: 3000, isReceipt: false, parentItemId: 'receipt' }),
+    ]);
+    page.splitRules.set({
+      personal: { mode: 'complete', memberId: 'member-2' },
+      shared: { mode: 'percentage', shares: [
+        { memberId: 'member-1', basisPoints: 7500 },
+        { memberId: 'member-2', basisPoints: 2500 },
+      ] },
+    });
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.expense-toolbar__title')?.textContent).toContain('100,00');
+    expect(root.querySelector('.settlement-details')?.textContent).toContain('Anna erstattet Alex');
+    expect(root.querySelector('.settlement-details summary')?.textContent).toContain('52,50');
+
+    page.items.set([item({ amountCents: 10000 })]);
+    fixture.detectChanges();
+    expect(root.querySelector('.settlement-details summary')?.textContent).toContain('50,00');
+  });
+
+  it('warns only when a receipt is still being processed or reviewed', () => {
+    page.members.set([
+      { id: 'member-1', displayName: 'Alex' } as never,
+      { id: 'member-2', displayName: 'Anna' } as never,
+    ]);
+    page.items.set([
+      item({ amountCents: 10000 }),
+      item({ id: 'pending', amountCents: 0, processingStatus: 'needs_review' }),
+    ]);
+    fixture.detectChanges();
+    const details: HTMLElement = fixture.nativeElement.querySelector('.settlement-details');
+    expect(details.textContent).toContain('muss geprüft werden');
+    expect(details.querySelector('summary')?.textContent).toContain('50,00');
+
+    page.items.update((items) => items.map((entry) => entry.id === 'pending'
+      ? { ...entry, amountCents: 2000, processingStatus: 'completed_manual' }
+      : entry));
+    fixture.detectChanges();
+    expect(details.textContent).not.toContain('muss geprüft werden');
+    expect(details.querySelector('summary')?.textContent).toContain('60,00');
+  });
+
+  it('reports invalid settlement data instead of showing an empty or incorrect preview', () => {
+    page.members.set([{ id: 'member-1', displayName: 'Alex' } as never]);
+    page.items.set([item({}), item({ id: 'child', amountCents: 1100, isReceipt: false, parentItemId: 'receipt' })]);
+    fixture.detectChanges();
+    const details: HTMLElement = fixture.nativeElement.querySelector('.settlement-details');
+    expect(details.querySelector('[role="alert"]')?.textContent).toContain('übersteigen');
+    expect(details.querySelector('summary')?.textContent).toContain('nicht verfügbar');
+    expect(details.textContent).not.toContain('keine Rückzahlungen');
+
+    page.splitRulesError.set('Aufteilungen konnten nicht geladen werden.');
+    fixture.detectChanges();
+    expect(details.querySelector('[role="alert"]')?.textContent).toContain('nicht geladen');
+  });
+
+  it('uses saved payments for completed lists rather than recalculating them', () => {
+    page.list.set({ ...list, status: 'completed' });
+    page.members.set([
+      { id: 'member-1', displayName: 'Alex' } as never,
+      { id: 'member-2', displayName: 'Anna' } as never,
+    ]);
+    page.payments.set([
+      { id: 'payment-1', listId: 'list-1', fromMemberId: 'member-2', toMemberId: 'member-1',
+        amountCents: 999, status: 'paid', paidAt: null, paidByUserId: null },
+      { id: 'payment-2', listId: 'list-1', fromMemberId: 'member-2', toMemberId: 'member-1',
+        amountCents: 321, status: 'pending', paidAt: null, paidByUserId: null },
+      { id: 'payment-3', listId: 'list-1', fromMemberId: 'member-2', toMemberId: 'member-1',
+        amountCents: 500, status: 'pending', paidAt: null, paidByUserId: null },
+    ]);
+    page.splitRulesError.set('Aufteilungen konnten nicht geladen werden.');
+    fixture.detectChanges();
+    const details: HTMLElement = fixture.nativeElement.querySelector('.settlement-details');
+    expect(details.textContent).toContain('Anna erstattet Alex');
+    expect(details.textContent).toContain('3,21');
+    expect(details.querySelector('summary')?.textContent).toContain('5,00');
+    expect(details.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Bezahlt');
+
+    page.payments.update((payments) => payments.map((payment) => ({ ...payment, status: 'paid' })));
+    fixture.detectChanges();
+    expect(details.querySelector('summary')?.textContent).toContain('0,00');
   });
 
   it('lists completely assigned sub-items first with the payer or own percentage under the price', () => {

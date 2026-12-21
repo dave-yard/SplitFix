@@ -1,0 +1,69 @@
+<a class="back-link" [routerLink]="['/groups', groupId]">← Zurück zur Gruppe</a>
+@if (loading()) {
+  <p class="muted" role="status">Gruppeneinstellungen werden geladen ...</p>
+} @else if (group()) {
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Gruppenverwaltung</p>
+      <h1>{{ group()!.name }}</h1>
+    </div>
+  </section>
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice" role="status">{{ message() }}</p> }
+
+  <section class="card admin-section">
+    <h2>Allgemeine Einstellungen</h2>
+    <form class="inline-form" (ngSubmit)="saveName()" #nameForm="ngForm">
+      <label class="sr-only" for="group-rename">Gruppenname</label>
+      <input id="group-rename" name="name" [(ngModel)]="name"
+        required maxlength="80" />
+      <app-button variant="primary" type="submit"
+        [disabled]="nameForm.invalid || busy()">Name speichern</app-button>
+    </form>
+  </section>
+
+  <section class="card admin-section">
+    <h2>Mitglieder</h2>
+    <div class="member-stack">
+      @for (member of members(); track member.id) {
+        <app-group-member-card
+          [member]="member"
+          [busy]="busy()"
+          (toggleAdmin)="toggleAdmin($event)"
+          (savePermissions)="savePermissions($event)"
+          (remove)="removeMember($event)" />
+      }
+    </div>
+  </section>
+
+  <section class="card admin-section">
+    <h2>Person aus Kontakten hinzufügen</h2>
+    <p class="muted">Neue Personen werden zuerst privat in deinen Kontakten gespeichert. Es wird keine Einladung versendet.</p>
+    <form class="contact-form" (ngSubmit)="addMember()" #memberForm="ngForm">
+      <div>
+        <label for="contact-name">Name</label>
+        <input id="contact-name" name="contactName" [(ngModel)]="contactName"
+          maxlength="80" placeholder="Name (optional)" />
+      </div>
+      <div>
+        <label for="contact-email">E-Mail-Adresse</label>
+        <input id="contact-email" name="contactEmail" type="email"
+          [(ngModel)]="contactEmail" required />
+      </div>
+      <app-button variant="primary" type="submit"
+        [disabled]="memberForm.invalid || busy()">Mitglied hinzufügen</app-button>
+    </form>
+    @if (contacts().length) {
+      <p class="muted">Deine privaten Kontakte: {{ contacts().length }}</p>
+    }
+  </section>
+
+  <section class="card admin-section danger-zone">
+    <h2>Gruppe archivieren</h2>
+    <p class="muted">Die Gruppe bleibt für Mitglieder sechs Monate lesbar und wird danach automatisch gelöscht.</p>
+    <app-button variant="danger" [disabled]="busy()"
+      (click)="archive()">Gruppe archivieren</app-button>
+  </section>
+} @else {
+  <p class="notice error" role="alert">Gruppe nicht gefunden oder keine Admin-Berechtigung.</p>
+}

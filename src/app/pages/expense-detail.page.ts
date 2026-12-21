@@ -31,263 +31,24 @@ import {
 } from '../../services/listService';
 import { parseSignedAmountToCents } from '../../lib/money';
 import { getActionErrorMessage } from '../../lib/errorMessage';
-import { buildItemNodes, filterItemNodes, sumTopLevelCents } from '../../lib/itemHierarchy';
+import { buildItemNodes, filterItemNodes, sumTopLevelCents, toSettlementItems } from '../../lib/itemHierarchy';
 import { describeItemAssignment, orderChildrenByAssignment } from '../../lib/itemAssignment';
+import { calculateSettlement } from '../../lib/settlement';
+import { isOpenReceipt } from '../../lib/receiptProcessing';
 import { AuthService } from '../auth/auth.service';
 import type { ExpenseSplitRule } from '../../lib/expenseSplit';
 import { ButtonComponent } from '../components/button/button';
 import { DateTimePickerComponent } from '../components/date-time-picker/date-time-picker';
 import { ExpenseItemDialogComponent, type ExpenseItemEditValues } from '../components/expense-item-dialog/expense-item-dialog';
-import { ExpenseTotalComponent } from '../components/expense-total/expense-total';
 import { SearchHighlightPipe } from '../components/search-highlight/search-highlight';
 
 @Component({
   selector: 'app-expense-detail',
   imports: [
     CurrencyPipe, DatePipe, NgTemplateOutlet, FormsModule, RouterLink,
-    ButtonComponent, DateTimePickerComponent, ExpenseItemDialogComponent, ExpenseTotalComponent, SearchHighlightPipe,
+    ButtonComponent, DateTimePickerComponent, ExpenseItemDialogComponent, SearchHighlightPipe,
   ],
-  template: `
-    <a class="back-link" [routerLink]="['/groups', groupId]">← Zurück zu den Listen</a>
-    @if (loading()) {
-      <p class="muted" role="status">Positionen werden geladen ...</p>
-    } @else if (list()) {
-      <section class="page-heading">
-        <div>
-          <p class="eyebrow">{{ group()?.name }} · {{ list()!.status === 'open' ? 'Offen' : 'Abgeschlossen' }}</p>
-          <h1>{{ list()!.name }}</h1>
-        </div>
-      </section>
-      @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
-      @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
-      @if (warning()) { <p class="notice" role="status">{{ warning() }}</p> }
-
-      <label class="sr-only" for="item-search">Positionen suchen</label>
-      <input id="item-search" class="search-input" type="search"
-        [(ngModel)]="searchText" placeholder="Positionen suchen ..." />
-
-      <section class="card">
-        <div class="section-heading expense-toolbar">
-          <div class="expense-toolbar__title">
-            <h2>Positionen</h2>
-            <strong>{{ totalCents() / 100 | currency:'EUR':'symbol':'1.2-2':'de-DE' }}</strong>
-          </div>
-          <div class="expense-toolbar__actions">
-            @if (list()!.status === 'open' && canDelete()) {
-              <app-button variant="icon-danger" ariaLabel="Löschmodus umschalten"
-                [ariaPressed]="deleteMode()" [disabled]="busy()"
-                (activated)="deleteMode.set(!deleteMode())">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                  <path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 10v7m4-7v7" />
-                </svg>
-              </app-button>
-            }
-            @if (list()!.status === 'open' && canCreate()) {
-              <details class="scan-options">
-                <summary>Bon einscannen</summary>
-                <div class="scan-options__menu">
-                  <label>
-                    Kamera
-                    <input class="sr-only" type="file" accept="image/*" capture="environment"
-                      [disabled]="busy()" (change)="uploadReceipt($event)" />
-                  </label>
-                  <label>
-                    Datei auswählen
-                    <input class="sr-only" type="file" accept="image/*,application/pdf"
-                      [disabled]="busy()" (change)="uploadReceipt($event)" />
-                  </label>
-                  <small>Bild oder PDF, maximal 3 PDF-Seiten</small>
-                </div>
-              </details>
-              <app-button variant="primary" ariaLabel="Position hinzufügen"
-                [ariaExpanded]="showItemForm()" [disabled]="busy()"
-                (activated)="showItemForm.set(!showItemForm())">+</app-button>
-            }
-          </div>
-        </div>
-      @if (list()!.status === 'open' && canCreate() && showItemForm()) {
-        <form class="card item-form" (ngSubmit)="addItem()" #itemForm="ngForm">
-          <h2>Position hinzufügen</h2>
-          <label for="item-kind">Art der Position</label>
-          <select id="item-kind" name="itemKind" [(ngModel)]="itemIsReceipt">
-            <option [ngValue]="false">Einzelposition</option>
-            <option [ngValue]="true">Bon / Überposition</option>
-          </select>
-          <div class="form-grid">
-            <div>
-              <label for="item-name">Bezeichnung</label>
-              <input id="item-name" name="itemName" [(ngModel)]="itemName"
-                required maxlength="120" placeholder="z. B. Einkauf" />
-            </div>
-            <div>
-              <label for="item-amount">Betrag (€)</label>
-              <input id="item-amount" name="itemAmount" [(ngModel)]="itemAmount"
-                required inputmode="decimal" placeholder="12,50" />
-            </div>
-            <div>
-              <label for="item-payer">Bezahlt von</label>
-              <select id="item-payer" name="payer" [(ngModel)]="payerId" required>
-                <option value="">Mitglied auswählen</option>
-                @for (member of members(); track member.id) {
-                  <option [value]="member.id">{{ member.displayName }}</option>
-                }
-              </select>
-            </div>
-            <div>
-              <label for="new-item-date">Datum und Uhrzeit</label>
-              <app-date-time-picker id="new-item-date" [value]="itemDate"
-                (valueChange)="itemDate = $event" />
-            </div>
-          </div>
-          <app-button variant="primary" type="submit"
-            [disabled]="itemForm.invalid || busy()">Position speichern</app-button>
-          <app-button [disabled]="busy()" (activated)="showItemForm.set(false)">Abbrechen</app-button>
-        </form>
-      }
-
-        @if (items().length === 0) {
-          <p class="muted">Noch keine Positionen in dieser Liste.</p>
-        } @else {
-          <div class="item-stack">
-            @for (node of visibleNodes(); track node.item.id) {
-              <div>
-                <ng-container [ngTemplateOutlet]="itemRow"
-                  [ngTemplateOutletContext]="{ $implicit: node.item }" />
-                @if (node.item.isReceipt && isReceiptComplete(node.item)) {
-                  <details class="item-children" [open]="!!searchText.trim()">
-                    <summary>
-                      Bon · {{ childCount(node.item.id) }}
-                      {{ childCount(node.item.id) === 1 ? 'Unterposition' : 'Unterpositionen' }} ·
-                      <span [class.remainder-warning]="node.remainderCents > 0">
-                        Rest {{ node.remainderCents / 100 | currency:'EUR':'symbol':'1.2-2':'de-DE' }}
-                      </span>
-                    </summary>
-                    @if ((node.item.amountCents >= 0 && node.remainderCents < 0) ||
-                         (node.item.amountCents < 0 && node.remainderCents > 0)) {
-                      <p class="notice error" role="alert">Die Unterpositionen übersteigen die Bon-Summe. Der Abschluss ist bis zur Korrektur gesperrt.</p>
-                    }
-                    @for (child of node.children; track child.id) {
-                      @if (!child.isPayerAllocation) {
-                        <ng-container [ngTemplateOutlet]="itemRow"
-                          [ngTemplateOutletContext]="{ $implicit: child }" />
-                      }
-                    }
-                    @if (list()!.status === 'open' && canCreate() && !isTransferLocked(node.item)) {
-                      @if (addingChildToId() === node.item.id) {
-                        <form class="child-form" (ngSubmit)="addChild(node.item)" #childForm="ngForm">
-                          <h3>Unterposition hinzufügen</h3>
-                          <label [for]="'child-name-' + node.item.id">Bezeichnung</label>
-                          <input [id]="'child-name-' + node.item.id" name="childName" [(ngModel)]="childName" required maxlength="120" />
-                          <label [for]="'child-amount-' + node.item.id">Betrag (€)</label>
-                          <input [id]="'child-amount-' + node.item.id" name="childAmount" [(ngModel)]="childAmount" required inputmode="decimal" />
-                          <label [for]="'child-payer-' + node.item.id">Bezahlt von</label>
-                          <select [id]="'child-payer-' + node.item.id" name="childPayer" [(ngModel)]="childPayerId" required>
-                            <option value="">Mitglied auswählen</option>
-                            @for (member of members(); track member.id) {
-                              <option [value]="member.id">{{ member.displayName }}</option>
-                            }
-                          </select>
-                          <div class="item-actions">
-                            <app-button variant="primary" type="submit" [disabled]="childForm.invalid || busy()">Unterposition speichern</app-button>
-                            <app-button [disabled]="busy()" (activated)="addingChildToId.set(null)">Abbrechen</app-button>
-                          </div>
-                        </form>
-                      } @else {
-                        <app-button [disabled]="busy()" (activated)="startAddChild(node.item)">Unterposition hinzufügen</app-button>
-                      }
-                    }
-                  </details>
-                }
-              </div>
-            } @empty {
-              <p class="muted">Keine passenden Positionen gefunden.</p>
-            }
-          </div>
-          <ng-template #itemRow let-item>
-              <article class="item-row">
-                <div class="grow">
-                    <h3>@for (part of item.name | searchHighlight:searchText; track $index) {
-                      @if (part.matched) { <mark>{{ part.text }}</mark> } @else { {{ part.text }} }
-                    } @if (item.parentItemId) { <span class="muted">· Unterposition</span> }</h3>
-                    @if (isTransferLocked(item)) { <span class="badge neutral">Übertrag · geschützt</span> }
-                    <p class="muted">
-                      {{ payerName(item.paidByMemberId) }} · {{ item.item_date | date:'mediumDate':'':'de-DE' }}
-                      @if (item.comment) { · {{ item.comment }} }
-                    </p>
-                    @if (item.isReceipt && !isReceiptComplete(item)) {
-                      <p class="notice">Belegstatus: {{ item.processingStatus }}</p>
-                      @if (list()!.status === 'open' && canCreate()) {
-                        <app-button [disabled]="busy()" (click)="retryReceipt(item)">Erneut verarbeiten</app-button>
-                        <label>
-                          Belegdatei erneut hochladen
-                          <input type="file" accept="image/*,application/pdf" [disabled]="busy()"
-                            (change)="replaceReceiptFile(item, $event)" />
-                        </label>
-                        <form class="inline-form manual-receipt" (ngSubmit)="completeReceipt(item)" #receiptForm="ngForm">
-                          <label class="sr-only" [for]="'receipt-amount-' + item.id">Bonbetrag in Euro</label>
-                          <input [id]="'receipt-amount-' + item.id" [name]="'receipt-amount-' + item.id"
-                            [(ngModel)]="receiptAmount" required inputmode="decimal" placeholder="Betrag in €" />
-                          <app-button type="submit" [disabled]="receiptForm.invalid || busy()">Betrag manuell speichern</app-button>
-                        </form>
-                      }
-                    }
-                </div>
-                @if (!item.isReceipt || isReceiptComplete(item)) {
-                  <div class="item-amount">
-                    <strong>{{ item.amountCents / 100 | currency:'EUR':'symbol':'1.2-2':'de-DE' }}</strong>
-                    @if (assignmentLabel(item); as label) {
-                      <small class="item-assignment">{{ label }}</small>
-                    }
-                  </div>
-                }
-                @if (list()!.status === 'open' && canEdit() && !isTransferLocked(item) && editingItemId() !== item.id) {
-                  <app-button variant="icon" [ariaLabel]="'Position bearbeiten: ' + item.name"
-                    [disabled]="busy()" (click)="startEdit(item)">✎</app-button>
-                }
-                @if (list()!.status === 'open' && canDelete() && deleteMode() && !isTransferLocked(item) && editingItemId() !== item.id) {
-                  <app-button variant="icon-danger" [ariaLabel]="'Position löschen: ' + item.name"
-                    [disabled]="busy()" (click)="removeItem(item)">×</app-button>
-                }
-              </article>
-          </ng-template>
-        }
-        <app-expense-total [totalCents]="totalCents()" />
-      </section>
-      @if (editingItem(); as editedItem) {
-        <app-expense-item-dialog [item]="editedItem" [members]="members()"
-          [transferTargets]="transferTargets()" [hasChildren]="hasChildren(editedItem)"
-          [canTransfer]="canTransferItem(editedItem)" [canEditSplits]="canEditSplits()"
-          [splitRule]="editSplitRule" [groupDefaultSplitRule]="groupDefaultSplitRule()"
-          [busy]="busy()" [error]="error()" (splitRuleChange)="setEditSplitRule($event)"
-          (save)="saveEdit(editedItem, $event)"
-          (transfer)="transferItem(editedItem, $event)"
-          (closed)="cancelEdit()" />
-      }
-      @if (payments().length) {
-        <section class="card payment-section">
-          <h2>Erstattungen</h2>
-          @for (payment of payments(); track payment.id) {
-            <article class="item-row">
-              <p class="grow">
-                {{ payerName(payment.fromMemberId) }} erstattet {{ payerName(payment.toMemberId) }}
-              </p>
-              <strong>{{ payment.amountCents / 100 | currency:'EUR':'symbol':'1.2-2':'de-DE' }}</strong>
-              @if (payment.status === 'paid') {
-                <span class="badge">Bezahlt</span>
-              } @else if (canConfirmPayment(payment)) {
-                <app-button [disabled]="busy()"
-                  (click)="confirmPayment(payment)">Zahlung bestätigen</app-button>
-              } @else {
-                <span class="badge neutral">Ausstehend</span>
-              }
-            </article>
-          }
-        </section>
-      }
-    } @else {
-      <p class="notice error" role="alert">Liste nicht gefunden.</p>
-    }
-  `,
+  templateUrl: './expense-detail.page.html',
 })
 export class ExpenseDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -315,6 +76,35 @@ export class ExpenseDetailPage implements OnInit {
   readonly canDelete = signal(false);
   readonly totalCents = computed(() => sumTopLevelCents(buildItemNodes(this.items())));
   readonly splitRules = signal<Record<string, ExpenseSplitRule>>({});
+  readonly splitRulesError = signal('');
+  readonly hasUnprocessedReceipts = computed(() => this.items().some(isOpenReceipt));
+  readonly settlementPreview = computed(() => {
+    if (this.list()?.status !== 'open') {
+      return { transfers: this.payments(), error: '' };
+    }
+    if (this.splitRulesError()) {
+      return { transfers: [], error: this.splitRulesError() };
+    }
+    try {
+      return {
+        transfers: calculateSettlement(
+          toSettlementItems(buildItemNodes(this.items())),
+          this.splitRules(),
+          this.members().map((member) => member.id),
+          this.groupDefaultSplitRule(),
+        ).transfers,
+        error: '',
+      };
+    } catch (error) {
+      return { transfers: [], error: getActionErrorMessage(error) };
+    }
+  });
+  readonly highestRepaymentCents = computed(() => {
+    const transfers = this.list()?.status === 'open'
+      ? this.settlementPreview().transfers
+      : this.payments().filter((payment) => payment.status === 'pending');
+    return transfers.reduce((highest, transfer) => Math.max(highest, transfer.amountCents), 0);
+  });
   readonly currentMemberId = signal<string | null>(null);
   visibleNodes() {
     return filterItemNodes(buildItemNodes(this.items()), this.searchText).map((node) => ({
@@ -374,8 +164,13 @@ export class ExpenseDetailPage implements OnInit {
         getGroupSplitDefault(group.id),
       ]);
       const transferPairs = await getExpenseItemTransferPairs(items.map((item) => item.id));
-      // Ohne Aufteilungen bleibt die Liste nutzbar; es entfallen nur Zuordnung und Sortierung.
-      this.splitRules.set(await getExpenseListSplitRules(list.id).catch(() => ({})));
+      try {
+        this.splitRules.set(await getExpenseListSplitRules(list.id));
+        this.splitRulesError.set('');
+      } catch (error) {
+        this.splitRules.set({});
+        this.splitRulesError.set(`Aufteilungen konnten nicht geladen werden: ${getActionErrorMessage(error)}`);
+      }
       this.members.set(members);
       this.items.set(items);
       this.payments.set(payments);

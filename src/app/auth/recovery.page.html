@@ -1,0 +1,15 @@
+<main class="auth-page">
+  <section class="auth-card">
+    <h1>Neues Passwort</h1>
+    <p class="muted">Lege ein neues Passwort für dein Konto fest.</p>
+    @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+    @if (message()) { <p class="notice" role="status">{{ message() }}</p> }
+    <form (ngSubmit)="save()" #recoveryForm="ngForm">
+      <label for="new-password">Neues Passwort</label>
+      <input id="new-password" name="password" type="password"
+        [(ngModel)]="password" required minlength="8" autocomplete="new-password" />
+      <app-button variant="primary" type="submit" [fullWidth]="true"
+        [disabled]="recoveryForm.invalid || busy()">Passwort speichern</app-button>
+    </form>
+  </section>
+</main>
